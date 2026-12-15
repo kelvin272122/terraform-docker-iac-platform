@@ -1146,6 +1146,30 @@
 #### Próximo paso
 - Preparar el informe, el guion de la defensa y los diagramas.
 
+### IMP-012 — Comando único de arranque
+
+- Inicio y última actualización: 2026-12-14.
+- Área: Infra y documentación.
+- Estado: IMPLEMENTADA_PENDIENTE_VALIDACION.
+- Cambios: `start.sh` verifica prerrequisitos y versiones, construye imágenes
+  y ejecuta el despliegue existente con confirmación; dev por defecto, prod
+  opcional. Se añadieron pruebas aisladas sin despliegue.
+- Validaciones en Linux: `bash infra/tests/start-test.sh` y
+  `bash -n infra/scripts/*.sh infra/tests/*.sh` aprobados; `git diff --check`
+  sin errores. `bash infra/scripts/start.sh dev` detectó la ausencia de
+  Terraform en el PATH y terminó antes de construir o desplegar. Después se
+  instaló Terraform 1.17.0 en `~/.local/bin`, verificando la suma SHA-256
+  publicada por HashiCorp; `terraform init -backend=false -lockfile=readonly`,
+  `terraform fmt -check -recursive` y `terraform validate` aprobados.
+  Docker Engine 29.9.3 operativo con cgroups v2; puertos 8080 y 8081 libres.
+- Pendiente: despliegue integral y repetición en Linux; para desplegar y
+  migrar datos existentes se requiere autorización explícita. Las imágenes
+  0.1.0 existentes carecen de la etiqueta de proyecto del script actual y no
+  se ha confirmado su correspondencia con el código. No se ejecutó apply,
+  migración ni destroy.
+- Documentación: README actualizado y revisado; `docs/despliegue.md` y
+  memoria actualizados. Cambios preparados para revisión en GitHub.
+
 <!--
 Plantilla para cada implementación:
 
