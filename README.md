@@ -7,6 +7,12 @@ despliega con Terraform en dos entornos locales (dev y prod); ver
 [Despliegue con Terraform](#despliegue-con-terraform).
 El alcance, la arquitectura y el despliegue detallados están en `docs/`.
 
+**Panel interactivo 0.2.0:** [mapa de infraestructura](docs/Evidencias/IMP-015/estado.png),
+[recursos HCL](docs/Evidencias/IMP-015/recursos.png),
+[plan de cambios](docs/Evidencias/IMP-015/plan-puerto.png),
+[comparación de despliegues](docs/Evidencias/IMP-015/comparacion.png) y
+[modo demostración](docs/Evidencias/IMP-015/demostracion.png).
+
 ## Inicio rápido
 
 Desde la raíz del repositorio, con Docker local activo, Terraform >= 1.9 y
@@ -43,11 +49,27 @@ Desde la raíz, con Docker local, Terraform inicializado y el workspace existent
 bash infra/scripts/status.sh                # estado de dev, redes, volumen y HTTP
 bash infra/scripts/plan.sh                  # plan de dev con las imágenes locales
 bash infra/scripts/plan.sh dev --port 8090  # simular otro puerto sin aplicarlo
+bash infra/scripts/plan.sh dev --panel      # resumen para el panel (requiere jq)
+bash infra/scripts/plan.sh dev --port 8090 --panel
 ```
 
 Ambos admiten `prod` en lugar de `dev`. No cambian el workspace activo.
 `status.sh` devuelve `0` solo si el entorno está operativo. `plan.sh` conserva
 los códigos de Terraform: `0` sin cambios, `1` error, `2` cambios propuestos.
+
+### Demostrar la infraestructura desde la aplicación
+
+1. Abre **Estado → Demostración**. Usa las flechas, los botones o los 12
+   indicadores para cambiar de paso. `Esc` cierra el diálogo. **Actualizar**
+   consulta la API; el mapa ilustra el recorrido y distingue la salud de la
+   topología declarada. Selecciona un nodo y pulsa **Ver HCL**.
+2. En **Plan de cambios**, pega solo el JSON de `plan.sh --panel` y pulsa
+   **Visualizar plan**. El navegador no ejecuta Terraform. Los planes dependen
+   de las imágenes disponibles y del entorno real al hacer la consulta.
+3. Para probar persistencia, marca un testigo en **Registros** y guarda una
+   referencia en **Comparar**. Tras una recreación externa autorizada que
+   conserve el volumen, actualiza en la misma pestaña y origen. Compara el
+   identificador de la API y comprueba el UUID contra el listado actual.
 
 ### Apagar y eliminar un entorno
 
@@ -71,7 +93,7 @@ Linux no se ha verificado.
 - Frontend Angular 21 inicializado en `app/frontend/` y compilable.
 - Base creada con componentes standalone, routing, SCSS, TypeScript estricto,
   modo zoneless y sin SSR.
-- Primera estructura visual con Material/CDK 21.2.14: navegación «Estado» y
+- Interfaz con Material/CDK 21.2.14: navegación «Estado» y
   «Registros», rutas `/estado` y `/registros`, redirección desde `/`, página
   404, logo local y diseño adaptable.
 - Estado y Registros consumen la API real: `/api/info`, `/api/health` y
@@ -79,12 +101,10 @@ Linux no se ha verificado.
   fallos.
 - Desarrollo con proxy `/api/**` hacia el alias `api`; rutas relativas y
   versión de interfaz generada desde `package.json`.
-- Estructura visual y navegación base: validadas manualmente por el usuario el
-  2026-11-05. Esa validación no cubre la integración nueva, NGINX, Terraform ni
-  el despliegue final.
-- Integración validada con Playwright 1.65.0 y Chromium 158 headless:
-  navegación, formularios, diálogo, teclado, foco, responsive y consola. Las
-  evidencias están en `docs/Evidencias/IMP-009/`.
+- Panel 0.2.0 desplegado y verificado en `dev` en Linux. Chromium comprobó los
+  12 pasos, la escritura y la persistencia del testigo al actualizar la web
+  y la API. El plan posterior de Terraform devolvió `0` (sin cambios).
+  [Validaciones y evidencias](docs/pruebas.md).
 - Backend con `/api/info`, `/api/health` y `/api/records`, pool PostgreSQL,
   configuración `DB_*` y migraciones versionadas implementados y validados con
   PostgreSQL 17 real. Dockerfiles, imágenes y NGINX implementados y
@@ -120,6 +140,7 @@ sustituye la auditoría completa.
 - Bash 4+ y utilidades GNU (`timeout`, `sha256sum`, `sort`, `find`, `xargs`,
   `cut`, `grep`, `sed`; en Windows, Git Bash).
 - Terraform >= 1.9 y < 2.0 y `curl` para el despliegue.
+- `jq` para `plan.sh --panel` y su suite aislada (verificado con 1.8.1).
 - Puertos TCP 8080 (dev) y 8081 (prod) libres en `127.0.0.1`.
 - Acceso a internet para descargar la imagen y las dependencias
   cuando no estén disponibles localmente.
@@ -142,8 +163,10 @@ Ejecutar desde la raíz del repositorio.
 
 La versión de interfaz se genera de forma determinista desde
 `app/frontend/package.json` con `npm run generate:version`; los hooks
-`prestart`, `prebuild` y `pretest` la regeneran. El archivo generado está
-ignorado por Git. El proxy de desarrollo está en `app/frontend/proxy.conf.json`
+`prestart`, `prebuild`, `prewatch` y `pretest` regeneran también el catálogo
+público con `npm run generate:catalog`. Se montan solo la configuración raíz,
+los módulos y los entornos de Terraform en lectura; ambos archivos generados
+están ignorados por Git. El proxy de desarrollo está en `app/frontend/proxy.conf.json`
 y se aplica por defecto desde `angular.json`: `/api/**` se reenvía a
 `http://api:3000` conservando el prefijo; `/api-docs` no se reenvía.
 
@@ -189,6 +212,9 @@ docker run --rm \
   --tmpfs /tmp:rw,nosuid,nodev,size=1g,mode=1777 \
   -e HOME=/tmp/ng-home -e npm_config_cache=/tmp/npm-cache \
   -v "$PWD/app/frontend:/app:rw" -w /app \
+  -v "$PWD/infra/main.tf:/infra/main.tf:ro" \
+  -v "$PWD/infra/modules:/infra/modules:ro" \
+  -v "$PWD/infra/environments:/infra/environments:ro" \
   node:24.13.1-bookworm-slim@sha256:a81a03dd965b4052269a57fac857004022b522a4bf06e7a739e25e18bce45af2 \
   sh -lc 'mkdir -p "$HOME" "$npm_config_cache" && npm run build'
 ```
@@ -212,11 +238,14 @@ docker run --rm \
   -e HOME=/tmp/ng-home -e npm_config_cache=/tmp/npm-cache \
   -e CI=true \
   -v "$PWD/app/frontend:/app:rw" -w /app \
+  -v "$PWD/infra/main.tf:/infra/main.tf:ro" \
+  -v "$PWD/infra/modules:/infra/modules:ro" \
+  -v "$PWD/infra/environments:/infra/environments:ro" \
   node:24.13.1-bookworm-slim@sha256:a81a03dd965b4052269a57fac857004022b522a4bf06e7a739e25e18bce45af2 \
   sh -lc 'mkdir -p "$HOME" "$npm_config_cache" && npm test -- --watch=false'
 ```
 
-Resultado verificado: 14 archivos y 60 pruebas aprobadas. La compilación de
+Resultado verificado: 16 archivos y 78 pruebas aprobadas. La compilación de
 pruebas requiere el perfil 4 CPU/4 GiB.
 
 ### Servidor de desarrollo
@@ -236,6 +265,9 @@ docker run --rm --init \
   -e HOME=/tmp/ng-home -e npm_config_cache=/tmp/npm-cache \
   -p 127.0.0.1:4200:4200 \
   -v "$PWD/app/frontend:/app:rw" -w /app \
+  -v "$PWD/infra/main.tf:/infra/main.tf:ro" \
+  -v "$PWD/infra/modules:/infra/modules:ro" \
+  -v "$PWD/infra/environments:/infra/environments:ro" \
   node:24.13.1-bookworm-slim@sha256:a81a03dd965b4052269a57fac857004022b522a4bf06e7a739e25e18bce45af2 \
   sh -lc 'mkdir -p "$HOME" "$npm_config_cache" && npm start -- --host 0.0.0.0 --port 4200'
 ```
@@ -303,15 +335,15 @@ red Docker dedicada están en [app/backend/README.md](app/backend/README.md).
 
 ## Imágenes y NGINX
 
-Imágenes construidas y verificadas:
+Imágenes construidas y verificadas para la versión actual:
 
-- `iac-panel-web:0.1.0`, basada en
+- `iac-panel-web:0.2.0`, basada en
   `nginx/nginx-unprivileged:1.30.6-alpine3.24-slim@sha256:016193c18ef1ce19dc2229d3305f69af1b05e0bc0e8fe6ee724a58bd305f3855`.
-- `iac-panel-api:0.1.0`, con Node 24.13.1 y dependencias de producción.
-- `iac-panel-api-migrate:0.1.0`, con `node-pg-migrate` y las migraciones SQL.
+- `iac-panel-api:0.2.0`, con Node 24.13.1 y dependencias de producción.
+- `iac-panel-api-migrate:0.2.0`, con `node-pg-migrate` y las migraciones SQL.
 
 Para construirlas con sus metadatos de versión y huella, desde la raíz con
-Docker local y las utilidades indicadas: `bash infra/scripts/build-images.sh 0.1.0`.
+Docker local y las utilidades indicadas: `bash infra/scripts/build-images.sh 0.2.0`.
 
 NGINX escucha en 8080, corre como usuario 101 y usa `SIGQUIT`. El proxy usa el
 alias `api:3000`, resolución dinámica de Docker, conserva el prefijo y la query
@@ -322,8 +354,9 @@ están en `docs/Evidencias/IMP-010/`.
 
 Con los [prerrequisitos](#prerrequisitos), ejecuta los comandos desde la
 raíz del repositorio. Los scripts previos se verificaron en Windows 11 con
-Docker Desktop 29.6.2 y Terraform 1.17.0; `start.sh` aún no se ha validado
-mediante un despliegue integral.
+Docker Desktop 29.6.2 y Terraform 1.17.0. En Linux se verificó la actualización
+de `dev` de 0.1.0 a 0.2.0 por etapas (`build-images.sh`, `deploy.sh` y
+`smoke-test.sh`). La validación integral de `start.sh` sigue pendiente.
 
 ```bash
 # Inicio en un comando; el plan requiere confirmación
@@ -331,8 +364,8 @@ bash infra/scripts/start.sh              # dev: http://127.0.0.1:8080
 bash infra/scripts/start.sh prod         # prod: http://127.0.0.1:8081
 
 # Alternativa: ejecutar las etapas por separado
-bash infra/scripts/build-images.sh 0.1.0
-bash infra/scripts/deploy.sh dev 0.1.0
+bash infra/scripts/build-images.sh 0.2.0
+bash infra/scripts/deploy.sh dev 0.2.0
 
 # Comprobar info, salud y ciclo crear/listar/eliminar un registro temporal
 bash infra/scripts/smoke-test.sh dev

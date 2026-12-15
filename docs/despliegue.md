@@ -19,6 +19,8 @@ resultados están en [pruebas.md](pruebas.md) y en `Evidencias/IMP-011/`.
 - Bash 4+, `curl` y utilidades GNU (`timeout`, `sha256sum`, `find`, `sort`,
   `xargs`, `cut`, `sed`, `grep`).
 - Git recomendado para identificación de versiones.
+- `jq` para los resúmenes de `plan.sh --panel` y sus pruebas (verificado con
+  1.8.1). El uso normal de `plan.sh` no lo requiere.
 
 Registrar antes de la primera prueba:
 - Sistema operativo y arquitectura.
@@ -56,12 +58,15 @@ Frontend:
 - `.dockerignore` en la raíz.
 - Targets: `build` y `runtime`. La etapa `development` queda pendiente y no se
   añadió en esta tarea.
-- `npm ci`, generación de versión mediante los scripts existentes y
-  `npm run build`.
+- `npm ci` y `npm run build`, con generación de versión y catálogo HCL.
+  La huella de web incluye `infra/main.tf`, el `main.tf` de cada módulo
+  y los dos archivos `infra/environments/*.tfvars` del laboratorio. Si se
+  modifican estos archivos hay que usar una nueva versión para el build.
 - Copia de `dist/iac-panel-frontend/browser/` a NGINX.
 - Runtime: `nginx/nginx-unprivileged:1.30.6-alpine3.24-slim@sha256:016193c18ef1ce19dc2229d3305f69af1b05e0bc0e8fe6ee724a58bd305f3855`.
 - Usuario 101, puerto interno 8080, `SIGQUIT` y temporales en `/tmp`.
-- Sin Node, npm, `node_modules` ni código fuente en la imagen final.
+- Sin Node, npm, `node_modules` ni archivos de Terraform en la imagen final.
+  Los extractos públicos HCL están integrados en el JavaScript compilado.
 - Configuración: `app/nginx/default.conf` y `app/nginx/api-proxy.conf`.
 
 API:
@@ -100,9 +105,9 @@ PostgreSQL:
 - Volumen en `/var/lib/postgresql/data`.
 
 Etiquetas de aplicación:
-- `iac-panel-api:0.1.0`.
-- `iac-panel-web:0.1.0`.
-- `iac-panel-api-migrate:0.1.0`.
+- `iac-panel-api:0.2.0`.
+- `iac-panel-web:0.2.0`.
+- `iac-panel-api-migrate:0.2.0`.
 - Dev y prod pueden reutilizar la misma imagen si comparten versión; la
   configuración de ejecución se define en el despliegue.
 - Usar un identificador único por build.
@@ -114,7 +119,7 @@ Etiquetas de aplicación:
   en ambos `package.json`; la etiqueta anterior se conserva.
 - Versión embebida coincide con etiqueta.
 
-Desde la raíz: `bash infra/scripts/build-images.sh 0.1.0`. El script prepara
+Desde la raíz: `bash infra/scripts/build-images.sh 0.2.0`. El script prepara
 también PostgreSQL por digest. Los builds manuales sin metadatos no bastan.
 
 La etapa inicial sin backend y su respuesta `API_NOT_CONFIGURED` se conservan
@@ -185,11 +190,19 @@ En infra/scripts/ (implementados; `lib.sh` contiene las funciones comunes):
 - `status.sh [dev|prod]`: consulta el estado de Terraform, identidad y salud
   de los contenedores, redes, montaje y HTTP. Solo `OPERATIVO` devuelve `0`;
   `NO_INICIALIZADO`, `NO_DESPLEGADO`, `INCOMPLETO` y `DEGRADADO` devuelven `1`.
-- `plan.sh [dev|prod] [--port PUERTO]`: requiere inicialización, workspace e
+- `plan.sh [dev|prod] [--port PUERTO] [--panel]`: requiere inicialización, workspace e
   imágenes web, API y PostgreSQL locales. Muestra el plan sin guardarlo ni
   aplicarlo (`0` estable, `1` error, `2` cambios). Ejemplo desde la raíz:
   `bash infra/scripts/plan.sh dev --port 8090`. Ambos comandos usan `dev`
   por defecto y no seleccionan otro workspace de forma permanente.
+  Con `--panel`, copia la línea JSON de salida en **Estado → Plan de cambios**
+  y pulsa **Visualizar plan**. Desde la raíz:
+  `bash infra/scripts/plan.sh dev --panel` para la configuración actual o
+  `bash infra/scripts/plan.sh dev --port 8090 --panel` para proponer un puerto
+  sin modificar archivos. Si sale `1`, revisa el plan en la terminal sin
+  `--panel`. No pegues el estado, el flujo de eventos ni planes completos.
+  Un reemplazo cuenta como una creación y una destrucción. Si cambió la
+  versión de las imágenes, puede haber más cambios además del puerto.
 
 - `down.sh [dev|prod]`: usa `dev` por defecto y llama a `destroy.sh` para
   destruir únicamente el entorno elegido. **Elimina permanentemente el volumen
@@ -274,13 +287,16 @@ bash infra/scripts/start.sh       # dev, puerto 8080
 bash infra/scripts/start.sh prod  # prod, puerto 8081
 ```
 
-Confirma el plan escribiendo `si`. El flujo alternativo siguiente se verificó
-por etapas en Windows el 2026-11-08:
+Confirma el plan escribiendo `si` después de revisarlo. El flujo alternativo
+se verificó por etapas en Windows el 2026-11-08 con 0.1.0. El 2026-12-14 se
+verificó en Linux la actualización de `dev` a 0.2.0 con los pasos 2 a 5.
+Terraform reemplazó la web y la API; se conservaron PostgreSQL y sus datos.
+El [plan posterior](Evidencias/IMP-015/plan-estable.png) devolvió `0`.
 
 1. Ejecutar instalación de dependencias y pruebas del frontend
    dentro de contenedores.
-2. Construir imágenes con `bash infra/scripts/build-images.sh 0.1.0`.
-3. Desplegar dev con `bash infra/scripts/deploy.sh dev 0.1.0`.
+2. Construir imágenes con `bash infra/scripts/build-images.sh 0.2.0`.
+3. Desplegar dev con `bash infra/scripts/deploy.sh dev 0.2.0`.
 4. Comprobar http://127.0.0.1:8080.
 5. Ejecutar `bash infra/scripts/smoke-test.sh dev`.
 6. Repetir para prod en puerto 8081.
@@ -293,7 +309,7 @@ El despliegue solo se considera listo después de migración y salud exitosas.
 ### Migraciones en la etapa actual (Tarea 2)
 
 - Implementadas y verificadas con PostgreSQL 17 real y mediante los scripts
-  de despliegue de Terraform en Windows (IMP-011).
+  de despliegue de Terraform en Windows (IMP-011) y Linux (IMP-015, `dev`).
 - El comando se ejecuta desde `app/backend` y requiere las dependencias de
   desarrollo/migración instaladas con `npm ci`:
   `npm run db:migrate`.

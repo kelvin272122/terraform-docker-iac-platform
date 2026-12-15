@@ -1,0 +1,144 @@
+<div class="plan-grid reveal">
+  <section class="surface pad stacked">
+    <h2>Preparar un plan</h2>
+    <p class="muted">
+      Ejecuta el comando desde la raíz del proyecto con Terraform y jq. Solo calcula cambios.
+    </p>
+    @if (!environment()) {
+      <label
+        >Entorno del plan · sin verificar
+        <select [formControl]="fallback">
+          <option value="dev">dev</option>
+          <option value="prod">prod</option>
+        </select>
+      </label>
+    }
+    <div class="row">
+      <div class="current">
+        Puerto declarado <b>{{ ports[target()] }}</b>
+      </div>
+      <iac-icon name="arrow" />
+      <label
+        >Puerto propuesto
+        <input
+          type="text"
+          inputmode="numeric"
+          maxlength="5"
+          [formControl]="port"
+          placeholder="Sin cambio"
+          (input)="copyMessage.set('')"
+        />
+      </label>
+      <button
+        class="btn compact"
+        type="button"
+        (click)="port.setValue(port.value ? '' : '8090'); copyMessage.set('')"
+      >
+        {{ port.value ? 'Restablecer' : 'Probar 8090' }}
+      </button>
+    </div>
+    @if (command()) {
+      <div class="command row">
+        <code>{{ command() }}</code>
+        <button class="btn compact" type="button" (click)="copy()" aria-label="Copiar comando">
+          <iac-icon name="copy" />
+        </button>
+      </div>
+      @if (copyMessage()) {
+        <p class="muted" role="status">{{ copyMessage() }}</p>
+      }
+    } @else {
+      <p role="alert" class="notice error">Usa un puerto entero entre 1024 y 65535.</p>
+    }
+    <form [formGroup]="form" (ngSubmit)="import()" class="stacked">
+      <label
+        >Resumen de Terraform
+        <textarea
+          rows="3"
+          autocomplete="off"
+          spellcheck="false"
+          formControlName="summary"
+          placeholder="Pega aquí el JSON de --panel"
+        ></textarea>
+      </label>
+      <p class="muted">
+        No pegues el estado ni un plan completo. El resumen se valida en este navegador.
+      </p>
+      <button class="btn primary" type="submit"><iac-icon name="plan" /> Visualizar plan</button>
+      @if (error()) {
+        <p role="alert" class="notice error">{{ error() }}</p>
+      }
+    </form>
+  </section>
+  @if (store.imported(); as plan) {
+    @if (plan.environment === target()) {
+      <section class="surface pad stacked reveal" aria-live="polite">
+        <div class="spread">
+          <span class="tag">Plan importado · {{ plan.environment }} · sin aplicar</span>
+          <button class="btn compact" type="button" (click)="store.imported.set(null)">
+            Quitar plan
+          </button>
+        </div>
+        <h2>{{ plan.changed ? 'Cambios propuestos' : 'Sin cambios propuestos' }}</h2>
+        <p class="muted">{{ plan.generatedAt | localDateTime }} · versión {{ plan.version }}</p>
+        @if (otherPort()) {
+          <p class="notice warning">
+            El resumen importado corresponde a otros parámetros de puerto. Para actualizarlo,
+            ejecuta el comando y pega el nuevo resultado.
+          </p>
+        }
+        <div class="totals">
+          <div>+ {{ plan.totals.create }} <small>Crear</small></div>
+          <div>~ {{ plan.totals.update }} <small>Modificar</small></div>
+          <div>− {{ plan.totals.delete }} <small>Destruir</small></div>
+        </div>
+        @if (plan.proposedPort !== null) {
+          <p>
+            Puerto del plan: <b>{{ plan.port }} → {{ plan.proposedPort }}</b>
+          </p>
+        }
+        @for (change of plan.resources; track change.address) {
+          <div class="notice">
+            <b>{{ labels[change.action] }}</b
+            ><br /><code>{{ change.address }}</code>
+          </div>
+        } @empty {
+          <p class="notice" [class.success]="!plan.changed">
+            {{
+              plan.changed
+                ? 'Terraform informó cambios sin acciones sobre recursos administrados.'
+                : 'Terraform no propone acciones. Repite el plan con la misma configuración para comprobar la idempotencia.'
+            }}
+          </p>
+        }
+        @if (plan.resources.some(isReplacement)) {
+          <p class="muted">Cada reemplazo suma una creación y una destrucción.</p>
+        }
+        @if (plan.drift.length) {
+          <details>
+            <summary>Diferencias al refrescar el estado ({{ plan.drift.length }})</summary>
+            <p class="muted">
+              Terraform observó diferencias respecto al estado anterior. No todas requieren aplicar
+              cambios.
+            </p>
+            @for (item of plan.drift; track item.address) {
+              <p>
+                <code>{{ item.address }}</code> · {{ labels[item.action] }} ({{ item.action }})
+              </p>
+            }
+          </details>
+        }
+      </section>
+    } @else {
+      <p class="notice warning">El último plan pertenece a otro entorno.</p>
+    }
+  } @else {
+    <section class="surface pad waiting">
+      <iac-icon name="plan" />
+      <h2>Esperando el plan</h2>
+      <p class="muted">
+        Aquí verás las acciones calculadas por Terraform y los recursos afectados en el mapa.
+      </p>
+    </section>
+  }
+</div>

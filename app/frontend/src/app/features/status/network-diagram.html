@@ -1,0 +1,95 @@
+<div class="canvas" [class.busy]="loading()">
+  @for (key of networks; track key) {
+    <div class="zone" [class]="key" [class.highlight]="selected() === key || action(key)">
+      <button
+        type="button"
+        [attr.aria-pressed]="selected() === key"
+        [title]="definitions[key].description"
+        (click)="select.emit(key)"
+      >
+        <iac-icon [name]="definitions[key].icon" /> {{ definitions[key].name }}
+        @if (key === 'backend') {
+          · interna
+        }
+        @if (action(key)) {
+          · {{ action(key) }}
+        }
+      </button>
+    </div>
+  }
+  @for (link of connections(); track link.from; let i = $index) {
+    <div
+      class="link"
+      [class]="link.state"
+      [style.--i]="i"
+      [class.active]="selected() === link.from || selected() === nodes[i + 1]"
+      aria-hidden="true"
+    >
+      <span>{{ link.label }}</span>
+      @if (link.state === 'down') {
+        <b>×</b>
+      }
+      @if (i < 3 && animate) {
+        <i [class.again]="sequence() % 2"></i>
+      }
+    </div>
+  }
+  @for (id of nodes; track id; let i = $index) {
+    <button
+      type="button"
+      class="node"
+      [class]="id"
+      [style.--i]="i"
+      [class.dim]="selected() && !visible().has(id)"
+      [class.planned]="action(id)"
+      [attr.aria-pressed]="selected() === id"
+      [title]="definitions[id].description"
+      (click)="select.emit(id)"
+    >
+      <iac-node-art [kind]="id" />
+      <span>
+        <strong>{{ definitions[id].name }}</strong>
+        @if (action(id)) {
+          <small class="change">{{ action(id) }}</small>
+        } @else {
+          <small>
+            @switch (id) {
+              @case ('browser') {
+                Local
+              }
+              @case ('web') {
+                Proxy web
+              }
+              @case ('data') {
+                pgdata
+              }
+              @default {
+                @let state = id === 'api' ? api() : db();
+                <span [class]="state"
+                  ><i class="dot"></i>
+                  @switch (state) {
+                    @case ('up') {
+                      Disponible
+                    }
+                    @case ('down') {
+                      No disponible
+                    }
+                    @case ('partial') {
+                      Parcial
+                    }
+                    @case ('checking') {
+                      Consultando
+                    }
+                    @default {
+                      Sin verificar
+                    }
+                  }
+                </span>
+              }
+            }
+          </small>
+        }
+      </span>
+    </button>
+  }
+</div>

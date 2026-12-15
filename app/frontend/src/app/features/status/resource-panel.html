@@ -1,0 +1,94 @@
+<div class="resource-grid reveal" [class.explorer]="explorer()">
+  @if (explorer()) {
+    <aside class="surface pad">
+      <h2>Recursos declarados</h2>
+      @for (group of groups; track group.name) {
+        <details open>
+          <summary><iac-icon name="folder" /> {{ group.name }}</summary>
+          @for (key of group.keys; track key) {
+            <button
+              class="entry"
+              type="button"
+              [attr.aria-pressed]="selected() === key"
+              (click)="select.emit(key)"
+            >
+              <iac-icon [name]="definitions[key].icon" />
+              <span
+                >{{ definitions[key].name
+                }}<code>{{ catalog[key].address.split('.').slice(-2).join('.') }}</code></span
+              >
+            </button>
+          }
+        </details>
+      }
+    </aside>
+  }
+  <section class="surface pad stacked" aria-live="polite">
+    <div class="spread">
+      <h2 class="row">
+        <iac-icon [name]="definitions[selected()].icon" />{{ definitions[selected()].name }}
+      </h2>
+      @if (!explorer()) {
+        <button
+          type="button"
+          class="btn compact"
+          (click)="close.emit()"
+          aria-label="Cerrar detalles"
+        >
+          <iac-icon name="close" />
+        </button>
+      }
+    </div>
+    <p class="muted">{{ definitions[selected()].description }}</p>
+    @if (resource(); as item) {
+      <div class="row">
+        <span class="tag">Declarado</span><code>{{ item.address }}</code>
+      </div>
+      @if (item.source) {
+        <div class="row">
+          <span class="eyebrow">Imagen consultada</span><code>{{ item.source }}</code>
+        </div>
+      }
+      @if (item.dependencies.length) {
+        <div class="row">
+          <span class="eyebrow">Referencias</span>
+          @for (key of item.dependencies; track key) {
+            <button class="btn compact" (click)="select.emit(key)" type="button">
+              <iac-icon [name]="definitions[key].icon" />{{ definitions[key].name }}
+            </button>
+          }
+        </div>
+      }
+      <div class="source">
+        <div class="spread">
+          <code>{{ item.path }}</code
+          ><span>HCL · extracto</span>
+        </div>
+        <div class="snippet" tabindex="0" role="region" aria-label="Código Terraform">
+          @for (line of lines(); track line.number) {
+            @if (line.gap) {
+              <div class="gap" aria-label="Líneas omitidas">…</div>
+            }
+            <div class="line">
+              <span>{{ line.number }}</span
+              ><code>
+                @for (token of line.tokens; track $index) {
+                  <span [class.syntax]="$odd" [class.literal]="token.startsWith('&quot;')">{{
+                    token
+                  }}</span>
+                }
+              </code>
+            </div>
+          }
+        </div>
+      </div>
+      <p class="muted">
+        Extracto público generado al compilar. Las líneas omitidas se indican con «…».
+      </p>
+    } @else {
+      <button type="button" class="btn" (click)="select.emit('web')">
+        Ver el contenedor web <iac-icon name="arrow" />
+      </button>
+    }
+  </section>
+</div>

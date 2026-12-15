@@ -11,6 +11,8 @@
   font-size: clamp(1.6rem, 2.5vw, 2rem);
 }
 
+.page__header { display: block; }
+
 .page__header p {
   margin: 0;
   color: var(--color-text-muted);

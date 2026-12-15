@@ -26,6 +26,7 @@
 | IMP-012 | Comando único de arranque | Infra | IMPLEMENTADA_PENDIENTE_VALIDACION | 2026-12-14 |
 | IMP-013 | Destrucción de un entorno con un comando | Infra | IMPLEMENTADA_PENDIENTE_VALIDACION | 2026-12-14 |
 | IMP-014 | Consultas y controles de infraestructura | Infra | IMPLEMENTADA_PENDIENTE_VALIDACION | 2026-12-14 |
+| IMP-015 | Panel interactivo de infraestructura local | Frontend / Infra | COMPLETADA | 2026-12-14 |
 
 ## Registro
 
@@ -1216,11 +1217,39 @@
   coinciden con los IDs de IMP-010 y las huellas de sus entradas originales.
   Estado y respaldo de dev con permisos 600. La CLI aislada de la red llegó al
   plan con `start.sh dev`; se canceló sin dejar plan. Detalle en `docs/pruebas.md`.
-- Pendiente: build nuevo con metadatos, despliegue y migraciones, smoke con
-  escritura, destrucción real en dev y ciclo sin conexión del equipo completo.
-  Se mantuvo la infraestructura en modo consulta, sin aplicar planes.
+- Seguimiento: IMP-015 verificó el build con metadatos, despliegue por etapas,
+  migraciones y smoke con escritura en dev. Quedan pendientes la destrucción
+  en un entorno dev descartable autorizado y el ciclo con el equipo sin red.
 - README revisado y actualizado, junto con `docs/despliegue.md`, `docs/pruebas.md`
   y `MEMORIA.md`.
+
+### IMP-015 — Panel interactivo de infraestructura local
+
+- Inicio y última actualización: 2026-12-14.
+- Área: frontend e infraestructura. Estado: COMPLETADA.
+- Panel 0.2.0: mapa adaptable, recorridos animados por consulta, catálogo
+  de HCL público generado al compilar, plan importado, testigo por UUID,
+  comparación por entorno y presentación de 12 pasos. `plan.sh --panel`
+  filtra eventos con jq sin exportar estado. Versión coordinada de los dos
+  paquetes y huella web ampliada con las entradas del catálogo.
+- Linux: build Angular, 78/78 pruebas frontend, build y tipos de backend,
+  130/130 pruebas backend (116 unitarias y 14 con PostgreSQL descartable).
+  Migración inicial, reejecución, restricciones y permisos verificados. Siete suites
+  aisladas, sintaxis Bash, ShellCheck con exclusiones documentadas,
+  `terraform fmt`, `terraform validate` y `git diff --check` correctos.
+  Imágenes 0.2.0 construidas y verificadas, `nginx -t` correcto.
+- Despliegue autorizado: `bash infra/scripts/deploy.sh dev 0.2.0` reemplazó
+  web y API. PostgreSQL, volumen, redes, historial de migración y registros
+  conservados. Migraciones y privilegios correctos, `status.sh` operativo,
+  `smoke-test.sh` 7/7. Plan posterior estable (`0`); simular 8090 solo
+  reemplazaría la web (`2`).
+- Chromium por NGINX: cambió la instancia API y se encontró el mismo UUID
+  al actualizar y recargar. Navegación, teclado, 360 a 1920 px, 12 pasos,
+  HCL, planes, escritura, cancelación, eliminación y recuperación de conexión
+  verificados. Registros temporales retirados y listado original comprobado.
+- README raíz y de ambos paquetes revisados y actualizados; arquitectura,
+  despliegue, [pruebas](docs/pruebas.md), [capturas](docs/Evidencias/IMP-015/)
+  y memoria actualizados.
 
 <!--
 Plantilla para cada implementación:

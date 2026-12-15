@@ -2,24 +2,36 @@
 # Muestra el plan de Terraform sin guardarlo ni aplicarlo.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-usage='Uso: bash infra/scripts/plan.sh [dev|prod] [--port PUERTO]'
+usage='Uso: bash infra/scripts/plan.sh [dev|prod] [--port PUERTO] [--panel]'
 if [[ "${1:-}" == --help || "${1:-}" == -h ]]; then
-  printf '%s\n' "$usage" 'Solo consulta. Salida: 0 sin cambios, 1 error, 2 cambios propuestos.'
+  printf '%s\n' "$usage" 'Solo consulta. Salida: 0 sin cambios, 1 error, 2 cambios propuestos.' \
+    '--panel: solo JSON público para pegar en el panel (requiere jq).'
   exit 0
 fi
 
 ENVIRONMENT=dev
-if (( $# )) && [[ "$1" != --port ]]; then
+if (( $# )) && [[ "$1" != --* ]]; then
   ENVIRONMENT="$1"
   shift
 fi
 require_env "$ENVIRONMENT"
 PORT_OVERRIDE=""
-if (( $# )); then
-  [[ $# == 2 && "$1" == --port ]] || die "$usage"
-  require_port "$2"
-  PORT_OVERRIDE="$2"
-fi
+PANEL=false
+while (( $# )); do
+  case "$1" in
+    --port)
+      [[ $# -ge 2 && -z "$PORT_OVERRIDE" ]] || die "$usage"
+      require_port "$2"
+      PORT_OVERRIDE="$2"
+      shift 2 ;;
+    --panel)
+      [[ "$PANEL" == false ]] || die "$usage"
+      require_tools jq
+      PANEL=true
+      shift ;;
+    *) die "$usage" ;;
+  esac
+done
 
 check_terraform
 PORT="$(host_port_for "$ENVIRONMENT")"
@@ -34,12 +46,25 @@ for image in "iac-panel-web:$VERSION" "iac-panel-api:$VERSION" "$POSTGRES_IMAGE"
   image_exists "$image" || die "Falta $image. Ejecuta: bash infra/scripts/build-images.sh $VERSION"
 done
 
-info "Plan de $ENVIRONMENT · versión $VERSION · puerto configurado $PORT"
 plan_inputs "$ENVIRONMENT" "$VERSION"
 if [[ -n "$PORT_OVERRIDE" ]]; then
-  info "Simulación de puerto: $PORT → $PORT_OVERRIDE"
   VARS+=(-var "host_port=$PORT_OVERRIDE")
 fi
+
+if [[ "$PANEL" == true ]]; then
+  # El flujo JSON de eventos de la CLI no es un volcado de `terraform show`.
+  # Solo se proyectan campos públicos. Nunca reenviar eventos ni diagnósticos.
+  rc=0
+  events="$("${TF[@]}" plan -json -input=false -detailed-exitcode "${VARS[@]}" 2>/dev/null)" || rc=$?
+  [[ "$rc" == 0 || "$rc" == 2 ]] || die "Falló el plan. Revísalo en la terminal sin --panel."
+  printf '%s\n' "$events" | jq -ces --arg environment "$ENVIRONMENT" --arg version "$VERSION" \
+    --argjson port "$PORT" --argjson proposed "${PORT_OVERRIDE:-null}" --argjson rc "$rc" \
+    -f "$SCRIPTS_DIR/lib/panel.jq" 2>/dev/null || die "El plan no tiene un resumen compatible con el panel."
+  exit "$rc"
+fi
+
+info "Plan de $ENVIRONMENT · versión $VERSION · puerto configurado $PORT"
+if [[ -n "$PORT_OVERRIDE" ]]; then info "Simulación de puerto: $PORT → $PORT_OVERRIDE"; fi
 
 # Usar la salida humana (con valores sensibles ocultos) y el código de
 # Terraform. No se genera un plan binario ni se exporta el estado a JSON.

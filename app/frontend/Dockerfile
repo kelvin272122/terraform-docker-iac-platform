@@ -6,6 +6,11 @@ COPY app/frontend/package.json app/frontend/package-lock.json ./
 RUN npm ci
 
 COPY app/frontend/ ./
+COPY infra/main.tf /infra/main.tf
+COPY infra/modules/network/main.tf /infra/modules/network/main.tf
+COPY infra/modules/app/main.tf /infra/modules/app/main.tf
+COPY infra/modules/database/main.tf /infra/modules/database/main.tf
+COPY infra/environments/dev.tfvars infra/environments/prod.tfvars /infra/environments/
 RUN npm run build
 
 FROM nginx/nginx-unprivileged:1.30.6-alpine3.24-slim@sha256:016193c18ef1ce19dc2229d3305f69af1b05e0bc0e8fe6ee724a58bd305f3855 AS runtime

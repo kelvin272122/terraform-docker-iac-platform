@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, Subject } from 'rxjs';
 
 import type { ApiHealth } from '../../core/models/api-health.model';
@@ -40,7 +41,7 @@ function snapshot(
 function configure(load: StatusService['load']): void {
   TestBed.configureTestingModule({
     imports: [StatusPage],
-    providers: [{ provide: StatusService, useValue: { load } }],
+    providers: [provideRouter([]), { provide: StatusService, useValue: { load } }],
   });
 }
 

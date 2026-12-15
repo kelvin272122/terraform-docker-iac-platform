@@ -1,7 +1,16 @@
-import { Component, DestroyRef, ElementRef, ViewChild, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  ViewChild,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   FormBuilder,
+  FormGroupDirective,
   type FormControl,
   type FormGroup,
   ReactiveFormsModule,
@@ -11,7 +20,11 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Subject, finalize, startWith, switchMap } from 'rxjs';
+import { Subject, finalize, forkJoin, startWith, switchMap } from 'rxjs';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Icon } from '../../shared/icon';
+import { DeploymentSession, type Environment } from '../../core/deployment-session';
+import { StatusService } from '../status/status.service';
 
 import type { ApiResult } from '../../core/models/api-result.model';
 import type { RecordItem } from '../../core/models/record.model';
@@ -43,12 +56,27 @@ interface RecordForm {
     MatFormFieldModule,
     MatInputModule,
     LocalDateTimePipe,
+    Icon,
+    RouterLink,
   ],
   templateUrl: './records-page.html',
   styleUrl: './records-page.scss',
 })
 export class RecordsPage {
   private readonly recordsService = inject(RecordsService);
+  private readonly status = inject(StatusService);
+  protected readonly session = inject(DeploymentSession);
+  protected readonly fragment = toSignal(inject(ActivatedRoute).fragment);
+  protected readonly environment = signal<Environment | null>(null);
+  protected readonly witness = computed(() => {
+    const env = this.environment();
+    return env ? this.session.for(env).witness : null;
+  });
+  protected readonly located = computed(() =>
+    this.records().some((item) => item.id === this.witness()),
+  );
+  protected readonly verified = signal(false);
+  protected readonly writes = signal(0);
   private readonly dialog = inject(MatDialog);
   private readonly formBuilder = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
@@ -59,10 +87,7 @@ export class RecordsPage {
   protected readonly localTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   protected readonly form: FormGroup<RecordForm> = this.formBuilder.nonNullable.group({
-    title: [
-      '',
-      [trimmedRequiredValidator, maxCodePointsValidator(TITLE_MAX_CODE_POINTS)],
-    ],
+    title: ['', [trimmedRequiredValidator, maxCodePointsValidator(TITLE_MAX_CODE_POINTS)]],
     description: ['', [maxCodePointsValidator(DESCRIPTION_MAX_CODE_POINTS)]],
   });
 
@@ -86,6 +111,7 @@ export class RecordsPage {
 
   @ViewChild('recordsTitle', { read: ElementRef })
   private recordsTitle?: ElementRef<HTMLHeadingElement>;
+  @ViewChild(FormGroupDirective) private formDirective?: FormGroupDirective;
 
   constructor() {
     this.refreshTrigger
@@ -93,13 +119,26 @@ export class RecordsPage {
         startWith(undefined),
         switchMap(() => {
           this.loadingList.set(true);
-          return this.recordsService
-            .list()
-            .pipe(finalize(() => this.loadingList.set(false)));
+          this.verified.set(false);
+          return forkJoin({ list: this.recordsService.list(), info: this.status.getInfo() }).pipe(
+            finalize(() => this.loadingList.set(false)),
+          );
         }),
         takeUntilDestroyed(),
       )
-      .subscribe((result) => this.applyListResult(result));
+      .subscribe(({ list, info }) => {
+        this.environment.set(info.ok ? info.value.environment : null);
+        this.applyListResult(list);
+        this.verified.set(list.ok && info.ok && !!this.witness());
+      });
+  }
+
+  protected mark(id: string | null): void {
+    const env = this.environment();
+    if (env && !this.loadingList()) {
+      this.session.mark(env, id);
+      this.verified.set(false);
+    }
   }
 
   protected titleLength(): number {
@@ -176,6 +215,7 @@ export class RecordsPage {
     const description = descriptionValue === '' ? null : descriptionValue;
 
     this.submitting.set(true);
+    this.writes.update((n) => n + 1);
     this.recordsService
       .create({ title, description })
       .pipe(
@@ -195,14 +235,11 @@ export class RecordsPage {
     }
 
     this.dialog
-      .open<ConfirmDeleteDialog, ConfirmDeleteDialogData, boolean>(
-        ConfirmDeleteDialog,
-        {
-          data: { title: record.title },
-          autoFocus: '.dialog-cancel',
-          restoreFocus: true,
-        },
-      )
+      .open<ConfirmDeleteDialog, ConfirmDeleteDialogData, boolean>(ConfirmDeleteDialog, {
+        data: { title: record.title },
+        autoFocus: '.dialog-cancel',
+        restoreFocus: true,
+      })
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((confirmed) => {
@@ -216,7 +253,9 @@ export class RecordsPage {
     return this.deletingId() === record.id;
   }
 
-  private applyListResult(result: ApiResult<{ readonly items: readonly RecordItem[]; readonly total: number }>): void {
+  private applyListResult(
+    result: ApiResult<{ readonly items: readonly RecordItem[]; readonly total: number }>,
+  ): void {
     if (result.ok) {
       this.records.set(result.value.items);
       this.total.set(result.value.total);
@@ -237,7 +276,7 @@ export class RecordsPage {
 
   private applyCreateResult(result: ApiResult<RecordItem>): void {
     if (result.ok) {
-      this.form.reset({ title: '', description: '' });
+      this.formDirective?.resetForm({ title: '', description: '' });
       this.attempted.set(false);
       this.serverErrors.set({});
       this.successMessage.set('Registro creado correctamente.');

@@ -1,0 +1,102 @@
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+label,
+.current {
+  display: grid;
+  gap: 6px;
+  font-size: 0.83rem;
+  font-weight: 650;
+}
+input,
+textarea,
+select {
+  border: 1px solid #98a7bf;
+  border-radius: 8px;
+  padding: 10px;
+  background: white;
+  min-width: 0;
+  width: 100%;
+}
+input {
+  width: 116px;
+}
+textarea {
+  resize: vertical;
+  font: 0.83rem/1.5 monospace;
+}
+.current b {
+  padding-block: 10px;
+}
+.command {
+  background: #1c2644;
+  color: #eef2ff;
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 0.83rem;
+}
+.command code {
+  flex: 1;
+  min-width: 0;
+}
+.totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.totals div {
+  padding: 13px 2px;
+  background: #e7faf3;
+  color: var(--color-success);
+  border-radius: 10px;
+  font-size: 1.35rem;
+  text-align: center;
+  font-weight: bold;
+}
+.totals div:nth-child(2) {
+  background: #fff2d9;
+  color: var(--color-warning);
+}
+.totals div:last-child {
+  background: #ffeaef;
+  color: var(--color-danger);
+}
+small {
+  font-size: 0.75rem;
+  display: block;
+}
+.waiting {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  align-content: center;
+  gap: 12px;
+}
+.waiting iac-icon {
+  font-size: 2rem;
+  padding: 16px;
+  box-sizing: content-box;
+  border-radius: 20px;
+  color: var(--violet);
+  background: var(--lavender);
+}
+.waiting p {
+  max-width: 38ch;
+}
+details {
+  font-size: 0.82rem;
+}
+details p {
+  margin-top: 8px;
+}
+summary {
+  cursor: pointer;
+  font-weight: bold;
+}
+@media (max-width: 1080px) {
+  .plan-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

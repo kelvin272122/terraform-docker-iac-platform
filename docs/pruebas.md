@@ -9,6 +9,7 @@ No existen resultados reales hasta registrar una ejecución.
 ## 2. Herramientas
 
 - Frontend: Vitest y herramientas de pruebas Angular.
+- Resúmenes públicos del plan: `jq` para `infra/tests/plan-test.sh`.
 - Backend: Vitest y Supertest.
 - Flujos completos: Playwright.
 - Smoke: Bash, `curl`, Terraform y Docker locales.
@@ -432,6 +433,80 @@ Los comandos deben implementarse y comprobarse antes de declararlos operativos.
   distinguió los servicios internos sanos del fallo de acceso local.
   El daemon Docker conservó su red. El despliegue, migraciones, smoke con
   escrituras y destrucción de esta versión solo se probaron con dobles.
+
+### Panel interactivo 0.2.0 (IMP-015) — 2026-12-14
+
+Entorno: Linux, Docker Engine 29.9.3, Terraform 1.17.0, jq 1.8.1 y Node
+24.13.1 en contenedor. Para repetir build y pruebas, usar los montajes del
+[README](../README.md#frontend-dentro-de-contenedores).
+
+| Verificación | Resultado observado |
+|---|---|
+| Angular | `npm run build` correcto, 466,73 kB iniciales. `npm test -- --watch=false`: 78/78 en 16 archivos, incluidos los casos de resúmenes inválidos, sustitución, diferencias sin acciones, aislamiento y testigo. |
+| Catálogo | Los extractos y sus números de línea coinciden con el HCL de los nueve recursos; no incluyen variables de contraseña, valores generados ni estado. |
+| Desarrollo | `npm start -- --host 0.0.0.0 --port 4200` en contenedor aislado: GET internos a `/estado`, `/registros` y `/logo.svg` con 200. |
+| Backend | Build y `npm run typecheck` correctos. `npm test` aprobó 116 unitarias en la primera ejecución; con PostgreSQL descartable y el [guard de integración](../app/backend/README.md#pruebas-de-integración) aprobó 130/130 en 11 archivos (116 unitarias y 14 de integración). |
+| PostgreSQL descartable | PostgreSQL 17.11 sin puertos publicados, datos en `tmpfs`. `iac-panel-api-migrate:0.2.0` creó el esquema y al reejecutarse indicó que no había migraciones pendientes. Historial y fila de prueba idénticos. Se verificaron los `CHECK` de título y descripción y el rechazo de `UPDATE` y `CREATE` para el rol de aplicación. |
+| Infraestructura | Siete suites Bash aisladas aprobadas. Sintaxis de 23 scripts; ShellCheck 0.12.0 con `-s bash -e SC1091,SC2034` por las bibliotecas cargadas con `source`. Formato y validación de Terraform correctos. |
+| Imágenes | `bash infra/scripts/build-images.sh 0.2.0` construyó y verificó web, API y migración. `nginx -t` correcto. Los 13 archivos del build Angular coincidieron por SHA-256 con la imagen web. |
+| Plan real | En dev 0.1.0, antes de cambiar versión, `plan.sh dev --panel` devolvió `0` y con `--port 8090` devolvió `2` (solo web). Tras construir 0.2.0, ambos devolvieron `2`: reemplazo de web y API, sin acciones sobre PostgreSQL, redes ni volumen. Los cuatro resúmenes se importaron en Chromium. |
+
+Playwright 1.65.0 y Chromium 158, ejecución temporal sobre los archivos de
+producción. En la prueba inicial con dev, el navegador usó la compilación 0.2.0 y
+solo GET contra la API 0.1.0 existente. Se comprobaron el mapa, selección
+y HCL, los 12 pasos, retorno desde Registros, pantalla completa, Escape,
+enlace de salto, menú móvil, recarga, 404, validación del título y ausencia
+de desbordamiento horizontal general a 360, 768, 959, 960, 1152, 1366 y
+1920 px. Sin errores de aplicación en consola.
+
+Con red desactivada y respuestas controladas **solo en el navegador de
+pruebas**, se verificaron creación, testigo por UUID, referencia tras recarga,
+cambio de instancia, separación dev/prod, cancelación y eliminación, 503,
+desconexión, datos históricos y recuperación. El caso aislado no sustituye PI-18.
+
+#### Actualización real en `dev` — aprobada el 2026-12-14
+
+Desde la raíz, con `dev` operativo en 0.1.0, sus datos existentes y las
+imágenes 0.2.0 verificadas:
+
+1. **Referencia.** Se creó un registro temporal en la API 0.1.0 (201) y se
+   guardó su UUID en **Comparar**. Para disponer de esa función antes del
+   despliegue, Chromium cargó los archivos compilados de la interfaz 0.2.0
+   localmente y consultó la API real por NGINX.
+2. **PI-03, PI-05 y PI-19.** Se revisó el [plan de actualización](Evidencias/IMP-015/cambios.png)
+   y se confirmó `bash infra/scripts/deploy.sh dev 0.2.0`. Terraform reemplazó
+   exactamente web y API (2 altas y 2 bajas). El contenedor de PostgreSQL,
+   el volumen, ambas redes y la única entrada de `pgmigrations` se conservaron.
+   Migraciones, privilegios y salud HTTP 200 correctos.
+3. **Persistencia.** En la misma pestaña, **Actualizar** y la recarga desde
+   NGINX mostraron [otra instancia de API y el mismo UUID](Evidencias/IMP-015/comparacion.png).
+   Se retiró el testigo temporal y se comprobó que el listado original quedó
+   íntegro. Esta prueba cubre el reemplazo de la aplicación; PI-06 requiere
+   recrear el propio contenedor de PostgreSQL.
+4. **PI-07, PI-08 y PI-16.** `bash infra/scripts/status.sh dev`: `OPERATIVO`,
+   nueve recursos, tres fuentes de datos, tres contenedores sanos y cuatro
+   GET con 200. Solo NGINX publica `127.0.0.1:8080`. Membresías de red,
+   backend interno y montaje verificados. El rol de aplicación tiene
+   `SELECT`, `INSERT` y `DELETE` sobre `records`, sin administración, `UPDATE`,
+   `TRUNCATE`, creación en `public` ni acceso al historial de migraciones.
+5. **PI-04.** `bash infra/scripts/plan.sh dev` y su variante `--panel`
+   devolvieron `0`: [ninguna acción](Evidencias/IMP-015/plan-estable.png)
+   pese a dos diferencias de refresco en API y web. Con `--port 8090 --panel`
+   el código fue `2`: [solo reemplazaría web](Evidencias/IMP-015/plan-puerto.png).
+   Se importaron ambos resúmenes sin aplicar el cambio de puerto.
+6. **Aplicación integrada.** `bash infra/scripts/smoke-test.sh dev`: 7/7
+   comprobaciones. `nginx -t` correcto en el contenedor desplegado. Los 13
+   archivos servidos coincidieron con el build; `/api` y una ruta inexistente
+   de API devolvieron 404 JSON. Chromium completó los 12 pasos por NGINX,
+   con las dos versiones en 0.2.0, sin sustituir respuestas. Comprobó título
+   vacío, doble envío con un solo POST 201, descripción nula, marcado y
+   comprobación del testigo, Escape y cancelación sin DELETE, confirmación
+   con un DELETE 204 y retorno de foco. Listado original verificado. También
+   se probó la recuperación al desconectar y reconectar solo el navegador.
+
+Capturas del despliegue 0.2.0:
+[Estado](Evidencias/IMP-015/estado.png) · [360 px](Evidencias/IMP-015/estado-360.png) ·
+[Recursos](Evidencias/IMP-015/recursos.png) · [Demostración](Evidencias/IMP-015/demostracion.png).
 
 ## 4. Matriz funcional
 
