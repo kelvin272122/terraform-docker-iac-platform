@@ -45,8 +45,8 @@ No prometer un mínimo de hardware sin medirlo.
 
 ## 4. Imágenes
 
-Construcción previa a Terraform. Los Dockerfiles y las imágenes están
-implementados y verificados; los scripts de infraestructura siguen pendientes.
+Construcción previa a Terraform. Los Dockerfiles, imágenes y scripts de
+infraestructura están implementados; su verificación previa fue en Windows.
 
 Frontend:
 - Dockerfile: `app/frontend/Dockerfile`.
@@ -105,6 +105,8 @@ Etiquetas de aplicación:
   configuración de ejecución se define en el despliegue.
 - Usar un identificador único por build.
 - No reconstruir contenido distinto bajo la misma etiqueta.
+- Una etiqueta ya existente se reutiliza sin comprobar que corresponda al
+  código actual; verificar su procedencia antes de desplegar.
 - Versión embebida coincide con etiqueta.
 
 Comandos de construcción verificados:
@@ -168,6 +170,12 @@ Decisiones técnicas tomadas durante la implementación:
 ## 6. Scripts
 
 En infra/scripts/ (implementados; `lib.sh` contiene las funciones comunes):
+
+- `start.sh [dev|prod]`: usa `dev` por defecto, comprueba herramientas y
+  versiones coincidentes de frontend y backend, construye las imágenes y
+  ejecuta `deploy.sh`. La construcción sigue siendo una etapa separada de
+  Terraform y se conserva la confirmación del plan. El comando nuevo todavía
+  no se ha validado mediante un despliegue integral en Linux.
 
 - build-images.sh VERSION
   Construye las imágenes y devuelve sus etiquetas. Exige que la versión de
@@ -236,7 +244,15 @@ No guardar contraseñas en tfvars versionados.
 
 ## 8. Secuencia de operación
 
-Desde la raíz (verificada el 2026-11-08):
+Desde la raíz, el inicio en un comando es:
+
+```bash
+bash infra/scripts/start.sh       # dev, puerto 8080
+bash infra/scripts/start.sh prod  # prod, puerto 8081
+```
+
+Confirma el plan escribiendo `si`. El flujo alternativo siguiente se verificó
+por etapas en Windows el 2026-11-08:
 
 1. Ejecutar instalación de dependencias y pruebas del frontend
    dentro de contenedores.
@@ -253,9 +269,8 @@ El despliegue solo se considera listo después de migración y salud exitosas.
 
 ### Migraciones en la etapa actual (Tarea 2)
 
-- Implementadas y verificadas a nivel de backend con PostgreSQL 17 real
-  descartable. La integración con Terraform y los scripts de despliegue sigue
-  pendiente.
+- Implementadas y verificadas con PostgreSQL 17 real y mediante los scripts
+  de despliegue de Terraform en Windows (IMP-011).
 - El comando se ejecuta desde `app/backend` y requiere las dependencias de
   desarrollo/migración instaladas con `npm ci`:
   `npm run db:migrate`.

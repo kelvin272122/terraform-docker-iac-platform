@@ -72,6 +72,9 @@
   `postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994`.
 
 ## Trabajo activo
+- IMP-012: comando único de arranque. IMPLEMENTADA_PENDIENTE_VALIDACION:
+  pruebas aisladas, sintaxis y validación Terraform aprobadas en Linux; falta
+  una ejecución integral autorizada.
 - IMP-001: inicialización y compilación base Angular 21. COMPLETADA.
 - IMP-002: verificación de pruebas y arranque del frontend. COMPLETADA.
 - IMP-003: deuda de seguridad npm (`glob` y `minimatch`). REQUIERE_REVISION.
@@ -92,7 +95,11 @@
   posterior queda en el encabezado `#records-title`.
 - PI-18 se simuló bloqueando internet con un proxy inexistente; repetir con
   la red desconectada. No borrar `infra/.terraform/` antes de la defensa.
-  Scripts no probados todavía en Linux.
+  El despliegue integral de los scripts sigue sin probarse en Linux.
+- Terraform 1.17.0 instalado en `~/.local/bin` y providers inicializados en
+  Linux. Las imágenes de aplicación 0.1.0 ya existían y no llevan la etiqueta
+  de proyecto que añade el script actual; no se ha verificado su correspondencia
+  con el código actual.
 - Compose no se implementa: `infra/AGENTS.md` prohíbe sustituir Terraform.
 - Windows: `core.autocrlf=true` convierte a CRLF; `.gitattributes` fuerza LF
   en scripts, Terraform y SQL. `terraform output <nombre>` revela valores
@@ -136,9 +143,12 @@
   sin la autorización correspondiente.
 
 ## Siguiente paso
-1. Probar los scripts en Linux y repetir PI-18 sin red.
+1. Verificar procedencia de las imágenes existentes y, con autorización
+   explícita, validar `bash infra/scripts/start.sh` en dev y su repetición sin
+   pérdida de datos.
+   Probar los scripts en Linux y repetir PI-18 sin red.
 2. Redactar el informe académico, el guion de la defensa y los diagramas.
 
 ## Última actualización
-- Fecha: 2026-11-08.
-- Implementación relacionada: IMP-011 (Terraform y scripts de despliegue).
+- Fecha: 2026-12-14.
+- Implementación relacionada: IMP-012 (comando único de arranque).

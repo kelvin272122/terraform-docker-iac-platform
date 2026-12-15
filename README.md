@@ -7,6 +7,31 @@ despliega con Terraform en dos entornos locales (dev y prod); ver
 [Despliegue con Terraform](#despliegue-con-terraform).
 El alcance, la arquitectura y el despliegue detallados están en `docs/`.
 
+## Inicio rápido
+
+Desde la raíz del repositorio, con Docker activo, Terraform >= 1.9 y < 2.0,
+Bash y `curl` instalados:
+
+```bash
+bash infra/scripts/start.sh
+```
+
+El comando construye las imágenes si no existen y despliega el entorno
+`dev` con Terraform. Muestra el plan y solicita escribir `si` antes de
+aplicarlo; después ejecuta las migraciones y verifica la salud. Al finalizar,
+abre <http://127.0.0.1:8080>. Para `prod`, utiliza
+`bash infra/scripts/start.sh prod` y accede a <http://127.0.0.1:8081>.
+
+La primera ejecución necesita internet si faltan imágenes, dependencias o
+providers. Las versiones de `app/frontend/package.json` y
+`app/backend/package.json` deben coincidir; una etiqueta de imagen existente
+se reutiliza, por lo que los cambios de código requieren una versión nueva.
+La existencia de una etiqueta no garantiza que su imagen corresponda al código
+actual; comprueba su procedencia antes de reutilizarla.
+El estado local de Terraform contiene secretos: no lo compartas ni lo
+versiones. Este nuevo comando tiene pruebas aisladas, pero su despliegue
+integral en Linux aún está pendiente de validación.
+
 ## Estado actual
 
 - Frontend Angular 21 inicializado en `app/frontend/` y compilable.
@@ -64,8 +89,8 @@ sustituye la auditoría completa.
   cuando no estén disponibles localmente.
 - No se requiere Node.js, npm ni Angular CLI instalados en el host.
 - Puerto TCP 4200 libre en `127.0.0.1` para el servidor de desarrollo.
-- `app/frontend/node_modules/` instalado; si falta, ejecutar primero la
-  instalación reproducible con `npm ci`.
+- Para desarrollar el frontend por separado se necesita
+  `app/frontend/node_modules/`; no se requiere para el inicio rápido.
 
 ## Frontend dentro de contenedores
 
@@ -214,9 +239,7 @@ y el enlace «Saltar al contenido». No se observaron incidencias y no se
 tomaron capturas. Esta comprobación no fue ejecutada ni automatizada por el
 agente y no verifica NGINX, Terraform ni el despliegue final.
 
-Siguen pendientes la integración API, las comprobaciones reales de servicios,
-los formularios, los listados y la resolución de la deuda de seguridad
-registrada en `BITACORA.md`.
+La deuda de seguridad sigue pendiente según `BITACORA.md`.
 
 ## Backend (API)
 
@@ -227,7 +250,7 @@ pool de PostgreSQL y cierre ordenado ante SIGTERM.
 
 Registros usa SQL parametrizado, UUID generado por el servidor, validación de
 tipos y longitudes en puntos de código Unicode, y el listado obtiene `items` y
-`total` en una sola consulta. La integración con la interfaz sigue pendiente.
+`total` en una sola consulta. Está integrado con la interfaz.
 
 Variables requeridas: `APP_ENV` (`dev` o `prod`), `APP_VERSION`, `DB_HOST`,
 `DB_NAME`, `DB_USER` y `DB_PASSWORD`; `PORT` y `DB_PORT` son opcionales y valen
@@ -266,21 +289,23 @@ están en `docs/Evidencias/IMP-010/`.
 
 Prerrequisitos: Docker Engine o Docker Desktop en marcha, Terraform >= 1.9,
 Bash (en Windows, Git Bash) y `curl`. Todos los comandos se ejecutan desde la
-raíz del repositorio. Verificado en Windows 11 con Docker Desktop 29.6.2 y
-Terraform 1.17.0.
+raíz del repositorio. Los scripts previos se verificaron en Windows 11 con
+Docker Desktop 29.6.2 y Terraform 1.17.0; `start.sh` aún no se ha validado
+mediante un despliegue integral.
 
 ```bash
-# 1. Construir las imágenes (etapa previa y separada de Terraform)
+# Inicio en un comando; el plan requiere confirmación
+bash infra/scripts/start.sh              # dev: http://127.0.0.1:8080
+bash infra/scripts/start.sh prod         # prod: http://127.0.0.1:8081
+
+# Alternativa: ejecutar las etapas por separado
 bash infra/scripts/build-images.sh 0.1.0
+bash infra/scripts/deploy.sh dev 0.1.0
 
-# 2. Desplegar un entorno: plan, confirmación ("si"), apply, migración y salud
-bash infra/scripts/deploy.sh dev 0.1.0     # http://127.0.0.1:8080
-bash infra/scripts/deploy.sh prod 0.1.0    # http://127.0.0.1:8081
-
-# 3. Comprobar info, salud y el ciclo crear/listar/eliminar
+# Comprobar info, salud y ciclo crear/listar/eliminar un registro temporal
 bash infra/scripts/smoke-test.sh dev
 
-# 4. Destruir un entorno (pide escribir su nombre; borra su volumen y datos)
+# Destruir un entorno (pide escribir su nombre; borra su volumen y datos)
 bash infra/scripts/destroy.sh dev
 ```
 
