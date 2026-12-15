@@ -9,8 +9,8 @@ El alcance, la arquitectura y el despliegue detallados están en `docs/`.
 
 ## Inicio rápido
 
-Desde la raíz del repositorio, con Docker activo, Terraform >= 1.9 y < 2.0,
-Bash y `curl` instalados:
+Desde la raíz del repositorio, con Docker local activo, Terraform >= 1.9 y
+< 2.0, Bash 4+, `curl` y las [utilidades indicadas](#prerrequisitos):
 
 ```bash
 bash infra/scripts/start.sh
@@ -18,19 +18,53 @@ bash infra/scripts/start.sh
 
 El comando construye las imágenes si no existen y despliega el entorno
 `dev` con Terraform. Muestra el plan y solicita escribir `si` antes de
-aplicarlo; después ejecuta las migraciones y verifica la salud. Al finalizar,
+aplicarlo; después ejecuta las migraciones y verifica la salud. Si termina
+correctamente, muestra los enlaces de inicio, Estado y Registros. Por defecto
 abre <http://127.0.0.1:8080>. Para `prod`, utiliza
 `bash infra/scripts/start.sh prod` y accede a <http://127.0.0.1:8081>.
 
 La primera ejecución necesita internet si faltan imágenes, dependencias o
 providers. Las versiones de `app/frontend/package.json` y
-`app/backend/package.json` deben coincidir; una etiqueta de imagen existente
-se reutiliza, por lo que los cambios de código requieren una versión nueva.
-La existencia de una etiqueta no garantiza que su imagen corresponda al código
-actual; comprueba su procedencia antes de reutilizarla.
+`app/backend/package.json` deben coincidir. El arranque comprueba la procedencia
+y la huella de las entradas de compilación antes de reutilizar una imagen.
+Si cambian esas entradas, usa una versión nueva en ambos paquetes.
 El estado local de Terraform contiene secretos: no lo compartas ni lo
 versiones. Este nuevo comando tiene pruebas aisladas, pero su despliegue
 integral en Linux aún está pendiente de validación.
+Si ejecutas Terraform manualmente desde la raíz, usa
+`terraform -chdir=infra init`: la configuración está en `infra/`, no en la
+raíz. El comando de arranque inicializa Terraform cuando es necesario.
+
+### Consultar la infraestructura y simular cambios
+
+Desde la raíz, con Docker local, Terraform inicializado y el workspace existente:
+
+```bash
+bash infra/scripts/status.sh                # estado de dev, redes, volumen y HTTP
+bash infra/scripts/plan.sh                  # plan de dev con las imágenes locales
+bash infra/scripts/plan.sh dev --port 8090  # simular otro puerto sin aplicarlo
+```
+
+Ambos admiten `prod` en lugar de `dev`. No cambian el workspace activo.
+`status.sh` devuelve `0` solo si el entorno está operativo. `plan.sh` conserva
+los códigos de Terraform: `0` sin cambios, `1` error, `2` cambios propuestos.
+
+### Apagar y eliminar un entorno
+
+**Advertencia: estos comandos destruyen el entorno y borran permanentemente
+su volumen de PostgreSQL y todos sus datos.** No son una pausa temporal.
+Desde la raíz del repositorio:
+
+```bash
+bash infra/scripts/down.sh       # destruye dev
+bash infra/scripts/down.sh prod  # destruye prod
+```
+
+Cada comando muestra el plan y pide escribir el nombre exacto del entorno
+antes de destruirlo. Solo afecta al entorno elegido; si ambos están desplegados,
+hay que ejecutar ambos comandos por separado. Las imágenes compartidas se
+conservan. La nueva entrada tiene pruebas aisladas; su destrucción real en
+Linux no se ha verificado.
 
 ## Estado actual
 
@@ -80,10 +114,12 @@ sustituye la auditoría completa.
 
 ## Prerrequisitos
 
-- Docker Engine o Docker Desktop operativo y acceso autorizado al daemon.
+- Docker Engine o Docker Desktop operativo y acceso al daemon local por
+  socket Unix o canal `npipe` de Docker Desktop.
 - Soporte de cgroups v2 para aplicar límites de CPU, memoria y PIDs.
-- Bash y utilidades de un entorno Linux o equivalente (en Windows, Git Bash).
-- Terraform >= 1.9 y `curl` para el despliegue con Terraform.
+- Bash 4+ y utilidades GNU (`timeout`, `sha256sum`, `sort`, `find`, `xargs`,
+  `cut`, `grep`, `sed`; en Windows, Git Bash).
+- Terraform >= 1.9 y < 2.0 y `curl` para el despliegue.
 - Puertos TCP 8080 (dev) y 8081 (prod) libres en `127.0.0.1`.
 - Acceso a internet para descargar la imagen y las dependencias
   cuando no estén disponibles localmente.
@@ -274,11 +310,8 @@ Imágenes construidas y verificadas:
 - `iac-panel-api:0.1.0`, con Node 24.13.1 y dependencias de producción.
 - `iac-panel-api-migrate:0.1.0`, con `node-pg-migrate` y las migraciones SQL.
 
-```bash
-docker build --platform linux/amd64 -f app/frontend/Dockerfile --target runtime -t iac-panel-web:0.1.0 .
-docker build --platform linux/amd64 -f app/backend/Dockerfile --target runtime -t iac-panel-api:0.1.0 .
-docker build --platform linux/amd64 -f app/backend/Dockerfile --target migration -t iac-panel-api-migrate:0.1.0 .
-```
+Para construirlas con sus metadatos de versión y huella, desde la raíz con
+Docker local y las utilidades indicadas: `bash infra/scripts/build-images.sh 0.1.0`.
 
 NGINX escucha en 8080, corre como usuario 101 y usa `SIGQUIT`. El proxy usa el
 alias `api:3000`, resolución dinámica de Docker, conserva el prefijo y la query
@@ -287,8 +320,7 @@ están en `docs/Evidencias/IMP-010/`.
 
 ## Despliegue con Terraform
 
-Prerrequisitos: Docker Engine o Docker Desktop en marcha, Terraform >= 1.9,
-Bash (en Windows, Git Bash) y `curl`. Todos los comandos se ejecutan desde la
+Con los [prerrequisitos](#prerrequisitos), ejecuta los comandos desde la
 raíz del repositorio. Los scripts previos se verificaron en Windows 11 con
 Docker Desktop 29.6.2 y Terraform 1.17.0; `start.sh` aún no se ha validado
 mediante un despliegue integral.
@@ -319,8 +351,8 @@ bash infra/scripts/destroy.sh dev
   no se versiona.
 - La versión de `package.json` debe coincidir con la etiqueta que se
   construye.
-- Sin internet: con `infra/.terraform/` ya inicializado y las imágenes
-  construidas, los scripts no descargan nada. No borrar `infra/.terraform/`.
+- Sin internet: conserva `infra/.terraform/` inicializado y las cuatro imágenes
+  locales verificadas. En Linux se probó hasta el plan con la CLI sin red.
 
 El detalle de módulos, variables y operación está en
 [docs/despliegue.md](docs/despliegue.md); los resultados y evidencias, en

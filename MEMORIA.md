@@ -4,7 +4,7 @@
 - Fase: frontend, backend, PostgreSQL, Dockerfiles, imágenes, NGINX y
   Terraform implementados. Terraform y scripts verificados en Windows con
   Docker Desktop (IMP-011): PI-01 a PI-19 aprobadas (PI-18 simulada).
-- Rama de trabajo de IMP-011: `feat/terraform-infra`.
+- Rama de IMP-014: `feat/terraform-platform-improvements`.
 - `app/frontend/` contiene un workspace Angular 21 con standalone, routing,
   SCSS, TypeScript estricto, modo zoneless y sin SSR.
 - Angular Material y CDK `21.2.14` instalados; shell con navegación lateral,
@@ -16,8 +16,8 @@
   `GET/POST/DELETE /api/records`, pool PostgreSQL, configuración `DB_*`,
   migraciones SQL, 404 JSON, límite JSON de 16 KiB, errores seguros y cierre
   ante SIGTERM.
-- Despliegue: `infra/scripts/build-images.sh VERSION`, `deploy.sh ENTORNO
-  VERSION`, `smoke-test.sh ENTORNO` y `destroy.sh ENTORNO`; dev en
+- Desde la raíz, `bash infra/scripts/start.sh`, `status.sh`, `plan.sh` y
+  `down.sh` (destruye también los datos) en `infra/scripts/`; dev en
   `127.0.0.1:8080` y prod en `127.0.0.1:8081`.
 - `package-lock.json` del frontend regenerado con Material/CDK; `AGENTS.md`
   intacto.
@@ -72,9 +72,14 @@
   `postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994`.
 
 ## Trabajo activo
-- IMP-012: comando único de arranque. IMPLEMENTADA_PENDIENTE_VALIDACION:
-  pruebas aisladas, sintaxis y validación Terraform aprobadas en Linux; falta
-  una ejecución integral autorizada.
+- IMP-014: controles y consultas de infraestructura. IMPLEMENTADA_PENDIENTE_VALIDACION.
+  Siete suites aisladas y verificaciones estáticas aprobadas. En Linux, dev
+  operativo, prod sin desplegar; plan estable y simulación a 8090 verificados.
+- IMP-012: arranque con detección del backend y enlaces finales.
+  IMPLEMENTADA_PENDIENTE_VALIDACION: verificado hasta cancelar el plan en dev.
+- IMP-013: comando `down.sh` para destruir un entorno y sus datos con
+  confirmación. IMPLEMENTADA_PENDIENTE_VALIDACION: pruebas aisladas aprobadas;
+  sin destrucción real en Linux.
 - IMP-001: inicialización y compilación base Angular 21. COMPLETADA.
 - IMP-002: verificación de pruebas y arranque del frontend. COMPLETADA.
 - IMP-003: deuda de seguridad npm (`glob` y `minimatch`). REQUIERE_REVISION.
@@ -93,13 +98,11 @@
   «Saltar al contenido», listado desactualizado con BD detenida, recuperación y
   consola aprobados. La eliminación confirmada produce un DELETE 204 y el foco
   posterior queda en el encabezado `#records-title`.
-- PI-18 se simuló bloqueando internet con un proxy inexistente; repetir con
-  la red desconectada. No borrar `infra/.terraform/` antes de la defensa.
-  El despliegue integral de los scripts sigue sin probarse en Linux.
+- PI-18 se simuló con un proxy; en Linux la CLI aislada de la red llegó hasta
+  el plan. Falta la prueba con el equipo desconectado, incluido Docker.
+  No borrar `infra/.terraform/` antes de la defensa.
 - Terraform 1.17.0 instalado en `~/.local/bin` y providers inicializados en
-  Linux. Las imágenes de aplicación 0.1.0 ya existían y no llevan la etiqueta
-  de proyecto que añade el script actual; no se ha verificado su correspondencia
-  con el código actual.
+  Linux. Las imágenes 0.1.0 se reconocen por ID y huella de IMP-010.
 - Compose no se implementa: `infra/AGENTS.md` prohíbe sustituir Terraform.
 - Windows: `core.autocrlf=true` convierte a CRLF; `.gitattributes` fuerza LF
   en scripts, Terraform y SQL. `terraform output <nombre>` revela valores
@@ -143,12 +146,9 @@
   sin la autorización correspondiente.
 
 ## Siguiente paso
-1. Verificar procedencia de las imágenes existentes y, con autorización
-   explícita, validar `bash infra/scripts/start.sh` en dev y su repetición sin
-   pérdida de datos.
-   Probar los scripts en Linux y repetir PI-18 sin red.
-2. Redactar el informe académico, el guion de la defensa y los diagramas.
+- Con autorización explícita, validar en un dev descartable el build nuevo,
+  arranque, migraciones, repetición, smoke y destrucción. Repetir PI-18 sin red.
 
 ## Última actualización
 - Fecha: 2026-12-14.
-- Implementación relacionada: IMP-012 (comando único de arranque).
+- Implementación relacionada: IMP-014 (consultas y controles de infraestructura).
