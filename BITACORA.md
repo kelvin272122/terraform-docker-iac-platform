@@ -23,6 +23,9 @@
 | IMP-009 | Integración del frontend con la API real | Frontend / Integración | COMPLETADA | 2026-11-07 |
 | IMP-010 | Dockerfiles, imágenes y NGINX | Infra / Frontend / Backend | COMPLETADA | 2026-11-07 |
 | IMP-011 | Terraform y scripts de despliegue | Infra | COMPLETADA | 2026-11-08 |
+| IMP-012 | Comando único de arranque | Infra | IMPLEMENTADA_PENDIENTE_VALIDACION | 2026-12-14 |
+| IMP-013 | Destrucción de un entorno con un comando | Infra | IMPLEMENTADA_PENDIENTE_VALIDACION | 2026-12-14 |
+| IMP-014 | Consultas y controles de infraestructura | Infra | IMPLEMENTADA_PENDIENTE_VALIDACION | 2026-12-14 |
 
 ## Registro
 
@@ -1169,6 +1172,55 @@
   migración ni destroy.
 - Documentación: README actualizado y revisado; `docs/despliegue.md` y
   memoria actualizados. Cambios preparados para revisión en GitHub.
+- Corrección posterior: `tf_init` comprueba también el backend antes de omitir
+  `init`; se reprodujo el fallo tras `init -backend=false`. Pruebas aisladas
+  de inicialización y arranque, sintaxis, formato y validación aprobados en
+  Linux. La inicialización real y `workspace list` funcionaron sin desplegar;
+  con proxy inválido se comprobó que la inicialización ya completa se omite.
+  El README explica el directorio correcto para `terraform init`.
+- Mejora posterior: el arranque muestra los enlaces de inicio, Estado y
+  Registros usando la URL de Terraform solo después de un despliegue exitoso.
+  Pruebas aisladas de dev, prod y fallo de despliegue aprobadas, junto con
+  sintaxis Bash, `terraform fmt -check -recursive` y `terraform validate`.
+  No se ejecutó un despliegue integral para esta mejora.
+
+### IMP-013 — Destrucción de un entorno con un comando
+
+- Inicio y última actualización: 2026-12-14.
+- Área: Infra y documentación.
+- Estado: IMPLEMENTADA_PENDIENTE_VALIDACION.
+- Cambios: `down.sh` selecciona `dev` por defecto o `prod` explícitamente y
+  delega en `destroy.sh`; advierte de la pérdida de datos y conserva el plan y
+  la confirmación por nombre del entorno. Cada ejecución afecta a un entorno.
+- Validación en Linux: `bash infra/tests/down-test.sh` aprobada con Terraform
+  y Docker simulados, incluidos cancelación, confirmación y selección de
+  entorno; pruebas aisladas de arranque e inicialización, sintaxis Bash,
+  `terraform fmt -check -recursive` y `terraform validate` aprobados.
+- Pendiente: verificación integral de la destrucción en dev con autorización
+  específica; no se destruyeron recursos ni datos.
+- Documentación: README y `docs/despliegue.md` actualizados; memoria actualizada.
+
+### IMP-014 — Consultas y controles de infraestructura
+
+- Inicio y última actualización: 2026-12-14.
+- Área: Infra. Estado: IMPLEMENTADA_PENDIENTE_VALIDACION.
+- Cambios: `status.sh`, `plan.sh` y simulación de puerto; comprobaciones de
+  arranque, propiedad de recursos, imágenes por huella y diagnóstico de salud.
+  Bloqueo de operaciones, permisos privados y limpieza de planes. Se integran
+  las mejoras locales de IMP-012 e IMP-013.
+- Linux: formato y validación Terraform, sintaxis Bash por archivo, ShellCheck
+  0.12.0, siete suites aisladas y `git diff --check` aprobados. En un entorno
+  temporal se comprobó la limpieza ante INT, TERM y HUP.
+- Sobre dev existente: `status.sh` operativo, plan estable (`0`) y cambio de
+  puerto limitado a web (`2`); prod sin desplegar. Las tres imágenes 0.1.0
+  coinciden con los IDs de IMP-010 y las huellas de sus entradas originales.
+  Estado y respaldo de dev con permisos 600. La CLI aislada de la red llegó al
+  plan con `start.sh dev`; se canceló sin dejar plan. Detalle en `docs/pruebas.md`.
+- Pendiente: build nuevo con metadatos, despliegue y migraciones, smoke con
+  escritura, destrucción real en dev y ciclo sin conexión del equipo completo.
+  Se mantuvo la infraestructura en modo consulta, sin aplicar planes.
+- README revisado y actualizado, junto con `docs/despliegue.md`, `docs/pruebas.md`
+  y `MEMORIA.md`.
 
 <!--
 Plantilla para cada implementación:

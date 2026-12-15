@@ -11,7 +11,7 @@ No existen resultados reales hasta registrar una ejecución.
 - Frontend: Vitest y herramientas de pruebas Angular.
 - Backend: Vitest y Supertest.
 - Flujos completos: Playwright.
-- Smoke: Bash y cliente HTTP.
+- Smoke: Bash, `curl`, Terraform y Docker locales.
 - Infraestructura: Terraform CLI y Docker CLI.
 - Pruebas integradas de API contra PostgreSQL real de entorno de prueba.
 - Simulaciones solo en pruebas unitarias o desarrollo declarado.
@@ -417,6 +417,21 @@ Los comandos deben implementarse y comprobarse antes de declararlos operativos.
   el registro y se corrigió con `tf_init()`. Conviene repetirla con la red
   desconectada.
 - PI-19: versión 0.1.1 temporal, despliegue, verificación y rollback a 0.1.0.
+
+### Consultas y controles de infraestructura (IMP-014) — 2026-12-14
+
+- Linux, Terraform 1.17.0, Docker Engine 29.9.3. Desde la raíz, con Bash y
+  utilidades GNU: `(for test in infra/tests/*-test.sh; do bash "$test" || exit 1; done)`.
+  Siete suites aisladas aprobadas. También pasaron la sintaxis Bash, ShellCheck
+  0.12.0, `terraform -chdir=infra fmt -check -recursive` y `terraform -chdir=infra validate`.
+- Entorno existente: `status.sh` indicó `OPERATIVO` en dev (9 recursos, 3
+  fuentes, 4 GET con HTTP 200) y `NO_DESPLEGADO` en prod. `plan.sh` devolvió
+  `0` en dev y `2` con `dev --port 8090`: solo reemplazaría el contenedor web.
+- Con la CLI en un espacio de red aislado, `start.sh dev` reutilizó las imágenes
+  y llegó al plan sin cambios. Cancelación sin plan residual. El diagnóstico
+  distinguió los servicios internos sanos del fallo de acceso local.
+  El daemon Docker conservó su red. El despliegue, migraciones, smoke con
+  escrituras y destrucción de esta versión solo se probaron con dobles.
 
 ## 4. Matriz funcional
 

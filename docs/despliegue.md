@@ -10,12 +10,14 @@ resultados están en [pruebas.md](pruebas.md) y en `Evidencias/IMP-011/`.
 ## 2. Prerrequisitos
 
 - Docker Engine o Docker Desktop operativo.
-- Docker CLI y acceso autorizado al daemon.
-- Terraform CLI para el despliegue de infraestructura.
+- Docker CLI y acceso al daemon local por `unix://` o `npipe://`.
+- Terraform CLI >= 1.9 y < 2.0. Los scripts eligen el workspace y requieren
+  que `TF_DATA_DIR` y `TF_CLI_ARGS*` estén sin definir.
 - Node.js 24, npm y Angular CLI se ejecutan dentro de contenedores
   para inicializar, desarrollar, probar y construir el frontend;
   no se requieren instalados en el host.
-- Bash para scripts.
+- Bash 4+, `curl` y utilidades GNU (`timeout`, `sha256sum`, `find`, `sort`,
+  `xargs`, `cut`, `sed`, `grep`).
 - Git recomendado para identificación de versiones.
 
 Registrar antes de la primera prueba:
@@ -105,17 +107,15 @@ Etiquetas de aplicación:
   configuración de ejecución se define en el despliegue.
 - Usar un identificador único por build.
 - No reconstruir contenido distinto bajo la misma etiqueta.
-- Una etiqueta ya existente se reutiliza sin comprobar que corresponda al
-  código actual; verificar su procedencia antes de desplegar.
+- El script registra proyecto, componente, versión, revisión Git si está
+  disponible y huella SHA-256 de entradas. Al reutilizar verifica proyecto,
+  componente, versión y huella. Para las imágenes anteriores de IMP-010 exige
+  ID completo y huella conocidos. Ante diferencias, usar una nueva versión
+  en ambos `package.json`; la etiqueta anterior se conserva.
 - Versión embebida coincide con etiqueta.
 
-Comandos de construcción verificados:
-
-```bash
-docker build --platform linux/amd64 -f app/frontend/Dockerfile --target runtime -t iac-panel-web:0.1.0 .
-docker build --platform linux/amd64 -f app/backend/Dockerfile --target runtime -t iac-panel-api:0.1.0 .
-docker build --platform linux/amd64 -f app/backend/Dockerfile --target migration -t iac-panel-api-migrate:0.1.0 .
-```
+Desde la raíz: `bash infra/scripts/build-images.sh 0.1.0`. El script prepara
+también PostgreSQL por digest. Los builds manuales sin metadatos no bastan.
 
 La etapa inicial sin backend y su respuesta `API_NOT_CONFIGURED` se conservan
 como decisión documental separada; no forman parte de esta imagen final.
@@ -172,10 +172,30 @@ Decisiones técnicas tomadas durante la implementación:
 En infra/scripts/ (implementados; `lib.sh` contiene las funciones comunes):
 
 - `start.sh [dev|prod]`: usa `dev` por defecto, comprueba herramientas y
-  versiones coincidentes de frontend y backend, construye las imágenes y
-  ejecuta `deploy.sh`. La construcción sigue siendo una etapa separada de
+  versiones coincidentes de frontend y backend, comprueba el puerto, prepara
+  las imágenes y usa las etapas de `deploy.sh`. La construcción sigue separada de
   Terraform y se conserva la confirmación del plan. El comando nuevo todavía
   no se ha validado mediante un despliegue integral en Linux.
+  Tras un despliegue correcto muestra enlaces de inicio, Estado y Registros
+  usando la URL del output `url` de Terraform.
+  La inicialización comprueba tanto los providers como el backend; si solo se
+  ejecutó `init -backend=false`, realiza la inicialización normal. Para
+  inicializar manualmente desde la raíz: `terraform -chdir=infra init`.
+
+- `status.sh [dev|prod]`: consulta el estado de Terraform, identidad y salud
+  de los contenedores, redes, montaje y HTTP. Solo `OPERATIVO` devuelve `0`;
+  `NO_INICIALIZADO`, `NO_DESPLEGADO`, `INCOMPLETO` y `DEGRADADO` devuelven `1`.
+- `plan.sh [dev|prod] [--port PUERTO]`: requiere inicialización, workspace e
+  imágenes web, API y PostgreSQL locales. Muestra el plan sin guardarlo ni
+  aplicarlo (`0` estable, `1` error, `2` cambios). Ejemplo desde la raíz:
+  `bash infra/scripts/plan.sh dev --port 8090`. Ambos comandos usan `dev`
+  por defecto y no seleccionan otro workspace de forma permanente.
+
+- `down.sh [dev|prod]`: usa `dev` por defecto y llama a `destroy.sh` para
+  destruir únicamente el entorno elegido. **Elimina permanentemente el volumen
+  y todos sus datos**. Muestra el plan y pide el nombre del entorno antes de
+  aplicar; conserva las imágenes. Su nueva entrada se probó aisladamente,
+  sin destrucción real en Linux.
 
 - build-images.sh VERSION
   Construye las imágenes y devuelve sus etiquetas. Exige que la versión de
@@ -198,11 +218,14 @@ En infra/scripts/ (implementados; `lib.sh` contiene las funciones comunes):
   entorno heredada, no como argumento).
   Aplica grant-app-privileges.sql con psql dentro del contenedor.
   Verifica salud a través de NGINX y devuelve URL.
-  Si el apply falla, reconcilia el rol si PostgreSQL quedó en pie y termina
-  sin borrar volúmenes ni estado; basta con volver a ejecutarlo.
+  Si falla el apply, la recuperación del rol exige que etiquetas e ID de
+  PostgreSQL coincidan con el estado del entorno. Si falla el apply o expira
+  la espera de salud, diagnostica PostgreSQL, API, NGINX y acceso desde el
+  anfitrión. Las peticiones locales evitan proxies.
 
 - smoke-test.sh ENTORNO
-  Comprueba info, salud y ciclo crear/listar/eliminar.
+  Comprueba la pertenencia de los recursos, puerto, info y salud antes del
+  ciclo crear/listar/eliminar.
   Usa un registro temporal identificable.
   Sale con código distinto de cero si falla.
 
@@ -346,6 +369,11 @@ Versionar:
 
 El estado local no está cifrado por sensitive=true.
 Guardarlo con permisos restringidos y fuera de evidencias públicas.
+Los scripts usan `umask 077`. Despliegue y destrucción restringen también
+el estado existente del entorno. El directorio temporal de operación en
+`infra/.terraform/` evita ejecuciones incompatibles en el mismo clon. El plan
+se elimina al salir, cancelar o recibir INT, TERM o HUP. Si queda un bloqueo
+tras un cierre forzado, comprueba que no haya operaciones en curso.
 
 ## 12. Respaldo
 
@@ -363,11 +391,11 @@ No afirmar recuperación probada sin ejecutarla.
 ## 13. Defensa sin internet
 
 - Descargar providers e imágenes previamente.
-- `deploy.sh` y `destroy.sh` omiten `terraform init` si `infra/.terraform/`
-  ya existe y `terraform validate` pasa, porque `init` consulta el registro
-  aunque los providers estén instalados (verificado en PI-18 con acceso a
-  internet bloqueado). No borrar `infra/.terraform/` antes de la defensa.
-- Construir y probar ambas imágenes.
+- Se omite `terraform init` cuando hay providers y funcionan `terraform
+  validate` y `terraform workspace list`. Conservar `infra/.terraform/`.
+- Preparar web, API, migraciones y PostgreSQL. PI-18 se simuló con proxy;
+  en Linux se verificó hasta el plan con la CLI aislada de la red, sin
+  desconectar el daemon Docker.
 - Conservar el directorio inicializado.
 - Probar el procedimiento desconectado.
 - No borrar cachés antes de la defensa.
@@ -382,13 +410,4 @@ No afirmar recuperación probada sin ejecutarla.
 - La configuración de NGINX se obtiene desde app/nginx/default.conf.
 - Las instrucciones COPY deben seleccionar explícitamente los archivos necesarios.
 
-Los comandos de construcción se ejecutan desde la raíz:
-
-docker build \
-  --target runtime \
-  -f app/frontend/Dockerfile \
-  -t iac-panel-web:ETIQUETA \
-  .
-
-ETIQUETA es un marcador y debe sustituirse por la versión correspondiente.
-Este comando es el procedimiento previsto hasta que se implemente y verifique.
+Para construir desde la raíz con los metadatos requeridos, ver la sección 4.
