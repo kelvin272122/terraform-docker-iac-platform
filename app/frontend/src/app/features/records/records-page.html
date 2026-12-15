@@ -1,184 +1,306 @@
 <section class="page" aria-labelledby="records-title" [attr.aria-busy]="loadingList()">
   <header class="page__header">
-    <h1 id="records-title" #recordsTitle tabindex="-1">Registros</h1>
-    <p>Gestión de los registros de demostración.</p>
+    <div>
+      <div class="row">
+        <h1 id="records-title" #recordsTitle tabindex="-1">Registros</h1>
+        <span class="tag env">{{ environment() ?? 'Sin entorno verificado' }}</span>
+      </div>
+      <p>Crea un dato y comprueba si se conserva al recrear un contenedor.</p>
+    </div>
+    @if (fragment() === 'demostracion') {
+      <a routerLink="/estado" fragment="persistencia" class="btn primary"
+        ><iac-icon name="back" />Volver a la demostración</a
+      >
+    } @else {
+      <a routerLink="/estado" fragment="comparar" class="btn"
+        ><iac-icon name="compare" />Comparar despliegues</a
+      >
+    }
   </header>
 
-  <mat-card appearance="outlined" class="form-card">
-    <mat-card-header>
-      <mat-card-title>Crear registro</mat-card-title>
-    </mat-card-header>
-    <mat-card-content>
-      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <mat-form-field appearance="outline">
-          <mat-label>Título</mat-label>
-          <input
-            matInput
-            formControlName="title"
-            type="text"
-            autocomplete="off"
-            [attr.aria-describedby]="
-              titleError() ? 'title-help title-error' : 'title-help'
+  <section
+    class="surface flow"
+    aria-label="Ruta declarada de escritura"
+    [class.writing]="submitting()"
+  >
+    <div class="path" [class.sent]="writes() > 0" [class.again]="writes() % 2">
+      @for (
+        name of ['Angular', 'NGINX', 'API Express', 'PostgreSQL', 'Volumen'];
+        track name;
+        let i = $index
+      ) {
+        @if (i) {
+          <i [style.--i]="i - 1"></i>
+        }
+        <span class="row">
+          <iac-icon
+            [name]="
+              i === 0
+                ? 'code'
+                : i === 1
+                  ? 'box'
+                  : i === 2
+                    ? 'server'
+                    : i === 3
+                      ? 'database'
+                      : 'layers'
             "
-            [attr.aria-invalid]="titleError() ? 'true' : null"
           />
-          <mat-hint id="title-help">
-            Obligatorio. Máximo {{ titleMax }} caracteres.
-            {{ titleLength() }} / {{ titleMax }}
-          </mat-hint>
-          @if (titleError(); as error) {
-            <mat-error id="title-error">{{ error }}</mat-error>
-          }
-        </mat-form-field>
-        @if (titleServerError(); as error) {
-          <p class="field-error" role="alert">{{ error }}</p>
-        }
-
-        <mat-form-field appearance="outline">
-          <mat-label>Descripción (opcional)</mat-label>
-          <textarea
-            matInput
-            formControlName="description"
-            rows="3"
-            autocomplete="off"
-            [attr.aria-describedby]="
-              descriptionError() ? 'description-help description-error' : 'description-help'
-            "
-            [attr.aria-invalid]="descriptionError() ? 'true' : null"
-          ></textarea>
-          <mat-hint id="description-help">
-            Máximo {{ descriptionMax }} caracteres.
-            {{ descriptionLength() }} / {{ descriptionMax }}
-          </mat-hint>
-          @if (descriptionError(); as error) {
-            <mat-error id="description-error">{{ error }}</mat-error>
-          }
-        </mat-form-field>
-        @if (descriptionServerError(); as error) {
-          <p class="field-error" role="alert">{{ error }}</p>
-        }
-
-        <div class="form-actions">
-          <button mat-flat-button type="submit" [disabled]="submitting()">
-            {{ submitting() ? 'Guardando…' : 'Crear registro' }}
+          {{ name }}
+        </span>
+      }
+    </div>
+    <p class="muted">
+      Ruta de escritura declarada · El volumen pgdata se conserva al recrear PostgreSQL, pero se
+      elimina al destruir el entorno.
+    </p>
+  </section>
+  @if (witness(); as id) {
+    <section class="surface pad stacked witness reveal">
+      <div class="spread">
+        <div>
+          <h2 class="row"><iac-icon name="pin" />Registro testigo</h2>
+          <code>{{ id }}</code>
+        </div>
+        <div class="row">
+          <button class="btn" type="button" [disabled]="loadingList()" (click)="mark(null)">
+            Quitar marca
+          </button>
+          <button
+            class="btn primary"
+            type="button"
+            [disabled]="loadingList()"
+            (click)="refreshList()"
+          >
+            <iac-icon name="refresh" />Comprobar persistencia
           </button>
         </div>
-      </form>
-    </mat-card-content>
-  </mat-card>
-
-  @if (successMessage(); as message) {
-    <p class="message message--success" role="status" aria-live="polite">
-      {{ message }}
-    </p>
-  }
-
-  @if (formError(); as message) {
-    <p class="message message--error" role="alert">{{ message }}</p>
-  }
-
-  @if (formUnknown()) {
-    <div class="message message--warning" role="alert">
-      <p>
-        No se pudo confirmar si el registro se guardó. Actualiza el listado
-        antes de volver a intentarlo.
-      </p>
-      <button mat-stroked-button type="button" (click)="refreshList()">
-        Actualizar listado
-      </button>
-    </div>
-  }
-
-  @if (listError(); as message) {
-    <div class="message message--warning" role="status">
-      <p>{{ message }}</p>
-      <button mat-stroked-button type="button" (click)="refreshList()">
-        Actualizar listado
-      </button>
-    </div>
-  }
-
-  @if (listStale()) {
-    <p class="stale-note">
-      El listado mostrado puede estar desactualizado.
-      @if (lastLoadedAt(); as loadedAt) {
-        Última carga correcta: {{ loadedAt | localDateTime }}.
+      </div>
+      <div role="status">
+        @if (loadingList()) {
+          Buscando el UUID…
+        } @else if (listError()) {
+          No se pudo verificar la persistencia.
+        } @else if (!verified()) {
+          Testigo marcado. Vuelve a consultarlo después de la recreación.
+        } @else if (located()) {
+          <b class="status-value--ok">Registro encontrado nuevamente · UUID coincidente</b>
+        } @else {
+          <b class="status-value--warning">El registro testigo no aparece en el listado actual.</b>
+        }
+      </div>
+      @if (session.temporary()) {
+        <p class="muted">El navegador solo permite guardar en memoria.</p>
       }
-    </p>
+    </section>
   }
+  <div class="columns">
+    <div class="stacked">
+      <mat-card appearance="outlined" class="form-card">
+        <mat-card-header>
+          <mat-card-title>Nuevo registro</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Título</mat-label>
+              <input
+                matInput
+                formControlName="title"
+                type="text"
+                autocomplete="off"
+                [attr.aria-describedby]="titleError() ? 'title-help title-error' : 'title-help'"
+                [attr.aria-invalid]="titleError() ? 'true' : null"
+              />
+              <mat-hint id="title-help">
+                Obligatorio. Máximo {{ titleMax }} caracteres. {{ titleLength() }} / {{ titleMax }}
+              </mat-hint>
+              @if (titleError(); as error) {
+                <mat-error id="title-error">{{ error }}</mat-error>
+              }
+            </mat-form-field>
+            @if (titleServerError(); as error) {
+              <p class="field-error" role="alert">{{ error }}</p>
+            }
 
-  @if (deleteMessage(); as message) {
-    <p class="message message--success" role="status" aria-live="polite">
-      {{ message }}
-    </p>
-  }
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Descripción (opcional)</mat-label>
+              <textarea
+                matInput
+                formControlName="description"
+                rows="3"
+                autocomplete="off"
+                [attr.aria-describedby]="
+                  descriptionError() ? 'description-help description-error' : 'description-help'
+                "
+                [attr.aria-invalid]="descriptionError() ? 'true' : null"
+              ></textarea>
+              <mat-hint id="description-help">
+                Máximo {{ descriptionMax }} caracteres. {{ descriptionLength() }} /
+                {{ descriptionMax }}
+              </mat-hint>
+              @if (descriptionError(); as error) {
+                <mat-error id="description-error">{{ error }}</mat-error>
+              }
+            </mat-form-field>
+            @if (descriptionServerError(); as error) {
+              <p class="field-error" role="alert">{{ error }}</p>
+            }
 
-  @if (deleteError(); as message) {
-    <p class="message message--error" role="alert">{{ message }}</p>
-  }
-
-  @if (deleteUnknown()) {
-    <div class="message message--warning" role="alert">
-      <p>
-        No se pudo confirmar si el registro se eliminó. Actualiza el listado
-        antes de volver a intentarlo.
-      </p>
-      <button mat-stroked-button type="button" (click)="refreshList()">
-        Actualizar listado
-      </button>
-    </div>
-  }
-
-  <mat-card appearance="outlined" class="records-card">
-    <mat-card-header>
-      <mat-card-title>Listado</mat-card-title>
-      <mat-card-subtitle>Total: {{ total() }}</mat-card-subtitle>
-    </mat-card-header>
-    <mat-card-content>
-      <p class="timezone-note">Fechas en tu hora local: {{ localTimeZone }}.</p>
-
-      @if (loadingList() && records().length === 0) {
-        <p role="status" aria-live="polite">Cargando registros…</p>
-      } @else if (records().length === 0 && !listError()) {
-        <p class="empty-state">No hay registros.</p>
-      } @else {
-        <div class="records-list">
-          @for (record of records(); track record.id) {
-            <article class="record-item">
-              <div class="record-item__content">
-                <h2>{{ record.title }}</h2>
-                <p class="record-item__description">
-                  {{ record.description ?? 'Sin descripción' }}
-                </p>
-                <p class="record-item__date">
-                  {{ record.createdAt | localDateTime }}
-                </p>
-              </div>
-              <button
-                mat-stroked-button
-                type="button"
-                [disabled]="isDeleting(record) || deletingId() !== null"
-                [attr.aria-label]="'Eliminar ' + record.title"
-                (click)="confirmDelete(record)"
-              >
-                {{ isDeleting(record) ? 'Eliminando…' : 'Eliminar' }}
+            <div class="form-actions">
+              <button class="btn primary" type="submit" [disabled]="submitting()">
+                <iac-icon name="plus" />
+                {{ submitting() ? 'Guardando…' : 'Crear registro' }}
               </button>
-            </article>
-          }
+            </div>
+          </form>
+        </mat-card-content>
+      </mat-card>
+
+      @if (successMessage(); as message) {
+        <p class="message message--success" role="status" aria-live="polite">
+          {{ message }}
+        </p>
+      }
+
+      @if (formError(); as message) {
+        <p class="message message--error" role="alert">{{ message }}</p>
+      }
+
+      @if (formUnknown()) {
+        <div class="message message--warning" role="alert">
+          <p>
+            No se pudo confirmar si el registro se guardó. Actualiza el listado antes de volver a
+            intentarlo.
+          </p>
+          <button mat-stroked-button type="button" (click)="refreshList()">
+            Actualizar listado
+          </button>
         </div>
       }
 
-      <div class="list-actions">
-        <button
-          mat-stroked-button
-          type="button"
-          [disabled]="loadingList()"
-          [attr.aria-busy]="loadingList()"
-          (click)="refreshList()"
-        >
-          {{ loadingList() ? 'Actualizando…' : 'Actualizar' }}
-        </button>
-      </div>
-    </mat-card-content>
-  </mat-card>
+      <p class="muted">
+        Marca un registro como testigo. Solo se guarda su identificador en esta pestaña, separado
+        por entorno.
+      </p>
+    </div>
+    <div class="stacked">
+      @if (listError(); as message) {
+        <div class="message message--warning" role="status">
+          <p>{{ message }}</p>
+          <button mat-stroked-button type="button" (click)="refreshList()">
+            Actualizar listado
+          </button>
+        </div>
+      }
+
+      @if (listStale()) {
+        <p class="stale-note">
+          El listado mostrado puede estar desactualizado.
+          @if (lastLoadedAt(); as loadedAt) {
+            Última carga correcta: {{ loadedAt | localDateTime }}.
+          }
+        </p>
+      }
+
+      @if (deleteMessage(); as message) {
+        <p class="message message--success" role="status" aria-live="polite">
+          {{ message }}
+        </p>
+      }
+
+      @if (deleteError(); as message) {
+        <p class="message message--error" role="alert">{{ message }}</p>
+      }
+
+      @if (deleteUnknown()) {
+        <div class="message message--warning" role="alert">
+          <p>
+            No se pudo confirmar si el registro se eliminó. Actualiza el listado antes de volver a
+            intentarlo.
+          </p>
+          <button mat-stroked-button type="button" (click)="refreshList()">
+            Actualizar listado
+          </button>
+        </div>
+      }
+
+      <mat-card appearance="outlined" class="records-card">
+        <mat-card-header>
+          <mat-card-title>Registros almacenados</mat-card-title>
+          <mat-card-subtitle
+            >Total: {{ listError() && !lastLoadedAt() ? '—' : total() }}</mat-card-subtitle
+          >
+        </mat-card-header>
+        <mat-card-content>
+          <p class="timezone-note">Fechas en tu hora local: {{ localTimeZone }}.</p>
+
+          @if (loadingList() && records().length === 0) {
+            <p role="status" aria-live="polite">
+              <span class="loading-bar"></span> Cargando registros…
+            </p>
+          } @else if (records().length === 0 && !listError()) {
+            <div class="empty-state">
+              <iac-icon name="database" />
+              <h2>No hay registros.</h2>
+              <p class="muted">Crea el primero para iniciar la prueba de persistencia.</p>
+            </div>
+          } @else {
+            <div class="records-list">
+              @for (record of records(); track record.id) {
+                <article class="record-item reveal" [class.marked]="record.id === witness()">
+                  <div class="record-item__content">
+                    <h2>{{ record.title }}</h2>
+                    <p class="record-item__description">
+                      {{ record.description ?? 'Sin descripción' }}
+                    </p>
+                    <p class="record-item__date">
+                      {{ record.createdAt | localDateTime }}
+                    </p>
+                    <code>{{ record.id }}</code>
+                  </div>
+                  <div class="row">
+                    <button
+                      class="btn compact"
+                      type="button"
+                      [disabled]="!environment() || loadingList() || listStale()"
+                      [attr.aria-pressed]="record.id === witness()"
+                      (click)="mark(record.id === witness() ? null : record.id)"
+                    >
+                      <iac-icon name="pin" />{{
+                        record.id === witness() ? 'Testigo marcado' : 'Marcar como testigo'
+                      }}
+                    </button>
+                    <button
+                      class="btn compact delete"
+                      type="button"
+                      [disabled]="isDeleting(record) || deletingId() !== null"
+                      [attr.aria-label]="'Eliminar ' + record.title"
+                      (click)="confirmDelete(record)"
+                    >
+                      <iac-icon name="trash" />{{ isDeleting(record) ? 'Eliminando…' : 'Eliminar' }}
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+
+          <div class="list-actions">
+            <button
+              class="btn"
+              type="button"
+              [disabled]="loadingList()"
+              [attr.aria-busy]="loadingList()"
+              (click)="refreshList()"
+            >
+              <iac-icon name="refresh" [class.spin]="loadingList()" />{{
+                loadingList() ? 'Actualizando…' : 'Actualizar'
+              }}
+            </button>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
 </section>

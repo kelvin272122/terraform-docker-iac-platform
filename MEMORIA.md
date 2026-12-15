@@ -4,14 +4,17 @@
 - Fase: frontend, backend, PostgreSQL, Dockerfiles, imágenes, NGINX y
   Terraform implementados. Terraform y scripts verificados en Windows con
   Docker Desktop (IMP-011): PI-01 a PI-19 aprobadas (PI-18 simulada).
-- Rama de IMP-014: `feat/terraform-platform-improvements`.
+- Rama de IMP-015: `feat/panel-iac-interactivo`, basada en `origin/main`.
 - `app/frontend/` contiene un workspace Angular 21 con standalone, routing,
   SCSS, TypeScript estricto, modo zoneless y sin SSR.
 - Angular Material y CDK `21.2.14` instalados; shell con navegación lateral,
   rutas `/estado` y `/registros`, redirección desde `/` y página 404.
 - Estado y Registros consumen la API real mediante rutas relativas y proxy de
   desarrollo `/api/**`; no hay datos simulados ni activación de simulación ante
-  fallos. La versión de interfaz se genera desde `package.json` (0.1.0).
+  fallos. La versión de interfaz se genera desde `package.json` (0.2.0).
+- Panel interactivo: mapa, catálogo HCL, `plan.sh --panel` (jq), comparación,
+  testigo por entorno y presentación de 12 pasos. Para el desarrollo Angular
+  montar también el HCL de solo lectura como indica el README.
 - `app/backend/` contiene Express 5 con `GET /api/info`, `GET /api/health`,
   `GET/POST/DELETE /api/records`, pool PostgreSQL, configuración `DB_*`,
   migraciones SQL, 404 JSON, límite JSON de 16 KiB, errores seguros y cierre
@@ -21,7 +24,7 @@
   `127.0.0.1:8080` y prod en `127.0.0.1:8081`.
 - `package-lock.json` del frontend regenerado con Material/CDK; `AGENTS.md`
   intacto.
-- Pruebas frontend: 14 archivos y 62 pruebas aprobadas.
+- Pruebas frontend: 16 archivos y 78 pruebas aprobadas.
 - Pruebas backend: 11 archivos y 130 pruebas aprobadas (116 unitarias y 14 de
   integración con PostgreSQL real descartable y guard destructivo).
 - Auditoría backend completa: 3 alertas moderadas de desarrollo/migración;
@@ -72,6 +75,10 @@
   `postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994`.
 
 ## Trabajo activo
+- IMP-015: COMPLETADA. Dev actualizado de 0.1.0 a 0.2.0 por etapas en Linux.
+  Terraform reemplazó web y API. Migraciones y smoke correctos, plan posterior
+  sin acciones. Chromium verificó los 12 pasos y el mismo UUID tras el cambio
+  de instancia; listado original conservado. Capturas en `docs/Evidencias/IMP-015/`.
 - IMP-014: controles y consultas de infraestructura. IMPLEMENTADA_PENDIENTE_VALIDACION.
   Siete suites aisladas y verificaciones estáticas aprobadas. En Linux, dev
   operativo, prod sin desplegar; plan estable y simulación a 8090 verificados.
@@ -102,7 +109,8 @@
   el plan. Falta la prueba con el equipo desconectado, incluido Docker.
   No borrar `infra/.terraform/` antes de la defensa.
 - Terraform 1.17.0 instalado en `~/.local/bin` y providers inicializados en
-  Linux. Las imágenes 0.1.0 se reconocen por ID y huella de IMP-010.
+  Linux. Dev operativo en `http://127.0.0.1:8080/` con imágenes 0.2.0;
+  no reutilizar etiquetas al modificar las entradas de build.
 - Compose no se implementa: `infra/AGENTS.md` prohíbe sustituir Terraform.
 - Windows: `core.autocrlf=true` convierte a CRLF; `.gitattributes` fuerza LF
   en scripts, Terraform y SQL. `terraform output <nombre>` revela valores
@@ -146,9 +154,10 @@
   sin la autorización correspondiente.
 
 ## Siguiente paso
-- Con autorización explícita, validar en un dev descartable el build nuevo,
-  arranque, migraciones, repetición, smoke y destrucción. Repetir PI-18 sin red.
+- Validar el flujo completo de `start.sh` y repetir PI-18 con el equipo
+  desconectado. Reservar las pruebas de destrucción para un dev descartable
+  con autorización específica.
 
 ## Última actualización
 - Fecha: 2026-12-14.
-- Implementación relacionada: IMP-014 (consultas y controles de infraestructura).
+- Implementación relacionada: IMP-015 (panel interactivo 0.2.0).

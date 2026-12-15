@@ -9,6 +9,7 @@ trap 'rm -rf -- "$SANDBOX"' EXIT
 unset DOCKER_HOST DOCKER_CONTEXT TF_WORKSPACE TF_DATA_DIR "${!TF_CLI_ARGS@}"
 mkdir -p "$SANDBOX"/{bin,infra/.terraform/providers,app/frontend/{src,public,scripts},app/backend/src,app/database/{migrations,scripts},app/nginx}
 cp -R "$ROOT/infra/scripts" "$ROOT/infra/environments" "$SANDBOX/infra/"
+cp -R "$ROOT/infra/main.tf" "$ROOT/infra/modules" "$SANDBOX/infra/"
 for tool in curl docker terraform; do
   cp "$SUPPORT/$tool.sh" "$SANDBOX/bin/$tool"
   chmod +x "$SANDBOX/bin/$tool"

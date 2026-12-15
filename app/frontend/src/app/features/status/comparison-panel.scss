@@ -1,0 +1,29 @@
+table {
+  width: 100%;
+  table-layout: fixed;
+  text-align: left;
+  border-spacing: 0;
+  font-size: 0.88rem;
+}
+td,
+th {
+  padding: 12px;
+  border-bottom: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+thead {
+  color: var(--color-text-muted);
+  background: var(--color-bg);
+}
+.changed {
+  background: var(--lavender);
+  color: var(--violet);
+  font-weight: 650;
+}
+@media (max-width: 600px) {
+  td,
+  th {
+    padding: 8px 4px;
+    font-size: 0.76rem;
+  }
+}

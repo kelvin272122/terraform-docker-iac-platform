@@ -22,6 +22,7 @@ describe('routes', () => {
         {
           provide: StatusService,
           useValue: {
+            getInfo: () => of({ ok: false, failure: { kind: 'network', message: 'Sin conexión.' } }),
             load: () =>
               of({
                 info: {

@@ -1,6 +1,8 @@
 import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
+import { provideRouter } from '@angular/router';
+import { StatusService } from '../status/status.service';
 import { Subject, of } from 'rxjs';
 
 import type { ApiFailure } from '../../core/models/api-error.model';
@@ -57,6 +59,8 @@ function configure(
   TestBed.configureTestingModule({
     imports: [RecordsPage],
     providers: [
+      provideRouter([]),
+      { provide: StatusService, useValue: { getInfo: () => of(ok({ environment: 'dev' })) } },
       { provide: RecordsService, useValue: service },
       { provide: MatDialog, useValue: dialog },
     ],

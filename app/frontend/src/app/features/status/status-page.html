@@ -1,150 +1,273 @@
-<section class="page" aria-labelledby="status-title" [attr.aria-busy]="loading()">
+<section class="page" aria-labelledby="status-title">
   <header class="page__header">
-    <h1 id="status-title">Estado</h1>
-    <p>Comprobaciones del despliegue local.</p>
+    <div>
+      <div class="row">
+        <h1 id="status-title">Infraestructura local</h1>
+        <span class="tag env" [class.warn]="infoStale()">
+          <iac-icon name="layers" /> {{ info()?.environment ?? 'Sin entorno'
+          }}{{ infoStale() ? ' · anterior' : '' }}
+        </span>
+      </div>
+      <p>Terraform y Docker · Estado del despliegue</p>
+    </div>
+    <div class="actions">
+      <ng-container *ngTemplateOutlet="refreshButton" />
+      <button type="button" class="btn primary" (click)="present(0)">
+        <iac-icon name="play" />Demostración
+      </button>
+    </div>
   </header>
 
-  <p class="visually-hidden" role="status" aria-live="polite">{{ liveSummary() }}</p>
-
-  @if (hasStaleData()) {
-    <p class="status-banner" role="status">
-      Hay datos conservados que no pudieron renovarse en la última comprobación.
-      Se muestran como históricos.
-    </p>
-  }
-
-  @if (infoError() || healthError()) {
-    <div class="status-errors" role="alert">
-      @if (infoError(); as error) {
-        <p>Información del despliegue: {{ error }}</p>
-      }
-      @if (healthError(); as error) {
-        <p>Comprobación de salud: {{ error }}</p>
-      }
-    </div>
-  }
-
-  <div class="status-grid">
-    <mat-card appearance="outlined" class="status-card">
-      <mat-card-header>
-        <mat-card-title>Entorno</mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        @if (info(); as infoValue) {
-          <p class="status-card__value">{{ infoValue.environment }}</p>
-          <p class="status-card__description">Origen: /api/info</p>
-          @if (infoStale()) {
-            <p class="status-stale">Dato histórico: no se pudo renovar.</p>
+  <ng-container *ngTemplateOutlet="alerts" />
+  <div class="metrics" [attr.aria-busy]="loading()">
+    <article class="surface metric">
+      <span class="symbol"><iac-icon name="code" /></span>
+      <div>
+        <h2>Interfaz</h2>
+        <strong>v{{ frontendVersion }}</strong
+        ><small>Angular · compilada</small>
+      </div>
+    </article>
+    <article class="surface metric">
+      <span class="symbol mint"><iac-icon name="server" /></span>
+      <div>
+        <h2>API Express</h2>
+        <strong [class]="apiClass()"><i class="dot"></i>{{ apiLabel() }}</strong>
+        <small
+          >{{
+            info()
+              ? 'v' + info()?.appVersion + ' · ' + info()?.apiVersion
+              : 'Versión sin verificar'
+          }}{{ infoStale() ? ' · anterior' : '' }}</small
+        >
+      </div>
+    </article>
+    <article class="surface metric">
+      <span class="symbol blue"><iac-icon name="database" /></span>
+      <div>
+        <h2>PostgreSQL</h2>
+        <strong [class]="databaseClass()"><i class="dot"></i>{{ databaseLabel() }}</strong>
+        <small>Salud · SELECT 1</small>
+      </div>
+    </article>
+    <article class="surface metric">
+      <span class="symbol amber"><iac-icon name="pulse" /></span>
+      <div>
+        <h2>Respuesta HTTP</h2>
+        <strong>
+          @if (loading()) {
+            <span class="loading-bar"></span>
+          } @else {
+            {{ duration() === null ? '—' : duration() + ' ms' }}
           }
-        } @else {
-          <p class="status-card__value status-value--warning">No disponible</p>
-          <p class="status-card__description">No se pudo obtener /api/info.</p>
-        }
-      </mat-card-content>
-    </mat-card>
-
-    <mat-card appearance="outlined" class="status-card">
-      <mat-card-header>
-        <mat-card-title>Versión de la interfaz</mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <p class="status-card__value">{{ frontendVersion }}</p>
-        <p class="status-card__description">Origen: package.json de la compilación.</p>
-      </mat-card-content>
-    </mat-card>
-
-    <mat-card appearance="outlined" class="status-card">
-      <mat-card-header>
-        <mat-card-title>Versión de la API</mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        @if (info(); as infoValue) {
-          <p class="status-card__value">{{ infoValue.appVersion }}</p>
-          <p class="status-card__description">Contrato {{ infoValue.apiVersion }}.</p>
-          @if (infoStale()) {
-            <p class="status-stale">Dato histórico: no se pudo renovar.</p>
-          }
-        } @else {
-          <p class="status-card__value status-value--warning">No disponible</p>
-          <p class="status-card__description">No se pudo obtener /api/info.</p>
-        }
-      </mat-card-content>
-    </mat-card>
-
-    <mat-card appearance="outlined" class="status-card">
-      <mat-card-header>
-        <mat-card-title>API</mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <p [class]="'status-card__value ' + apiClass()">{{ apiLabel() }}</p>
-        <p class="status-card__description">
-          Determinado por la respuesta de /api/health y /api/info.
-        </p>
-      </mat-card-content>
-    </mat-card>
-
-    <mat-card appearance="outlined" class="status-card">
-      <mat-card-header>
-        <mat-card-title>PostgreSQL</mat-card-title>
-      </mat-card-header>
-      <mat-card-content>
-        <p [class]="'status-card__value ' + databaseClass()">
-          {{ databaseLabel() }}
-        </p>
-        <p class="status-card__description">
-          Solo se confirma con una respuesta válida de /api/health.
-        </p>
-      </mat-card-content>
-    </mat-card>
+        </strong>
+        <small>Tiempo total · info y salud</small>
+      </div>
+    </article>
   </div>
 
-  <mat-card appearance="outlined" class="status-meta">
-    <mat-card-content>
-      <dl class="status-meta__list">
-        <div>
-          <dt>Identificador de instancia</dt>
-          <dd>
-            @if (info(); as infoValue) {
-              {{ infoValue.instanceId }}
-              @if (infoStale()) {
-                <span class="status-stale"> (histórico)</span>
-              }
-            } @else {
-              No disponible
-            }
-          </dd>
-        </div>
-        <div>
-          <dt>Última comprobación de salud válida</dt>
-          <dd>
-            @if (lastHealthCheckAt(); as checkedAt) {
-              {{ checkedAt | localDateTime }}
-            } @else {
-              Sin comprobaciones válidas
-            }
-          </dd>
-        </div>
-        <div>
-          <dt>Última vez con PostgreSQL disponible</dt>
-          <dd>
-            @if (lastHealthyAt(); as checkedAt) {
-              {{ checkedAt | localDateTime }}
-            } @else {
-              Sin comprobaciones correctas
-            }
-          </dd>
-        </div>
-      </dl>
-
-      <button
-        mat-stroked-button
-        type="button"
-        [disabled]="loading()"
-        [attr.aria-busy]="loading()"
-        (click)="refresh()"
+  <nav aria-label="Vistas de infraestructura">
+    @for (item of views; track item.id) {
+      <a
+        routerLink="/estado"
+        [fragment]="item.id || undefined"
+        [attr.aria-current]="view() === item.id ? 'page' : null"
+        (click)="selected.set(null)"
       >
-        {{ loading() ? 'Actualizando…' : 'Actualizar' }}
-      </button>
-    </mat-card-content>
-  </mat-card>
+        <iac-icon [name]="item.icon" />{{ item.name }}
+      </a>
+    }
+  </nav>
+  @if (!presenting()) {
+    <ng-container *ngTemplateOutlet="content" />
+  }
+  <div class="metadata spread">
+    <div class="row">
+      <iac-icon name="box" /> Instancia API{{ infoStale() ? ' anterior' : '' }}
+      <code>{{ info()?.instanceId ?? 'Sin verificar' }}</code>
+    </div>
+    <div class="row">
+      <iac-icon name="time" /> Última comprobación de salud{{
+        healthStale() ? ' · histórica' : ''
+      }}:
+      {{ lastHealthCheckAt() | localDateTime }}
+    </div>
+    @if (databaseState() !== 'up' && !loading()) {
+      <span>{{
+        lastHealthyAt()
+          ? 'Último éxito: ' + (lastHealthyAt() | localDateTime)
+          : 'Sin comprobaciones correctas'
+      }}</span>
+    }
+  </div>
 </section>
+
+<ng-template #refreshButton>
+  <button
+    class="btn"
+    type="button"
+    (click)="refresh()"
+    [disabled]="loading()"
+    [attr.aria-busy]="loading()"
+  >
+    <iac-icon name="refresh" [class.spin]="loading()" />{{
+      loading() ? 'Comprobando…' : 'Actualizar'
+    }}
+  </button>
+</ng-template>
+<ng-template #alerts>
+  <div aria-live="polite" class="cdk-visually-hidden">
+    {{ loading() ? 'Comprobando…' : liveSummary() }}
+  </div>
+  @if (hasStaleData() || infoError() || healthError()) {
+    <div role="alert" class="notice warning">
+      @if (hasStaleData()) {
+        <p>Se muestran como históricos los datos que no se pudieron actualizar.</p>
+      }
+      @if (infoError()) {
+        <p>Información: {{ infoError() }}</p>
+      }
+      @if (healthError()) {
+        <p>Salud: {{ healthError() }}</p>
+      }
+    </div>
+  } @else if (recovered() && !loading()) {
+    <p class="notice success reveal" role="status">
+      Conectividad recuperada. La API y PostgreSQL vuelven a responder.
+    </p>
+  }
+</ng-template>
+<ng-template #content>
+  @switch (view()) {
+    @case ('recursos') {
+      <iac-resource-panel
+        [explorer]="true"
+        [selected]="resource()"
+        (select)="selected.set($event)"
+      />
+    }
+    @case ('plan') {
+      <iac-plan-panel
+        [environment]="infoStale() ? null : (info()?.environment ?? null)"
+        [suggestPort]="activeStep()?.exercise === 'port'"
+      />
+      @if (plan()) {
+        @if (!info() || infoStale()) {
+          <p class="notice warning">
+            Entorno del despliegue sin verificar. El mapa corresponde al plan importado.
+          </p>
+        }
+        <ng-container *ngTemplateOutlet="map" />
+      }
+    }
+    @case ('comparar') {
+      <iac-comparison-panel
+        [info]="info()"
+        [checkedAt]="completedAt()"
+        [stale]="infoStale()"
+        [loading]="loading()"
+        [persistence]="activeStep()?.exercise === 'persistence'"
+      />
+    }
+    @default {
+      <ng-container *ngTemplateOutlet="map" />
+    }
+  }
+</ng-template>
+<ng-template #map>
+  <iac-architecture-map
+    [api]="apiState()"
+    [db]="databaseState()"
+    [port]="showPlan() && plan() ? '' + plan()?.port : port()"
+    [sequence]="sequence()"
+    [loading]="loading()"
+    [(selected)]="selected"
+    [expanded]="presenting()"
+    [plan]="showPlan() ? plan() : null"
+    (expand)="present(null)"
+    (explore)="explore()"
+  />
+</ng-template>
+<dialog
+  #stage
+  aria-label="Demostración de infraestructura"
+  (close)="finish()"
+  (keydown)="keyboard($event)"
+>
+  @if (presenting()) {
+    <div class="stage-content">
+      <header class="spread">
+        <div class="row">
+          <img src="logo.svg" width="32" height="32" alt="" />
+          <b>Infraestructura local</b>
+          <span class="tag env">{{
+            infoStale() ? 'Sin verificar' : (info()?.environment ?? 'Sin entorno')
+          }}</span>
+        </div>
+        @if (view() !== '') {
+          <div class="row muted">
+            <span [class]="apiClass()">API: {{ apiLabel() }}</span>
+            <span [class]="databaseClass()">PostgreSQL: {{ databaseLabel() }}</span>
+          </div>
+        }
+        <div class="actions">
+          <ng-container *ngTemplateOutlet="refreshButton" />
+          @if (fullscreen && !fullscreenError()) {
+            <button
+              type="button"
+              class="btn"
+              (click)="toggleFullscreen()"
+              aria-label="Alternar pantalla completa"
+            >
+              <iac-icon name="expand" />
+            </button>
+          }
+          <button class="btn" type="button" (click)="stage.close()">
+            <iac-icon name="close" />Salir
+          </button>
+        </div>
+      </header>
+      @if (fullscreenError()) {
+        <p class="notice warning" role="status">
+          El navegador no permitió cambiar la pantalla completa.
+        </p>
+      }
+      @if (activeStep(); as item) {
+        <div class="spread controls">
+          <button type="button" class="btn" [disabled]="step() === 0" (click)="goTo(step()! - 1)">
+            <iac-icon name="back" />Anterior
+          </button>
+          <div class="row">
+            @for (slide of steps; track slide.title; let i = $index) {
+              <button
+                type="button"
+                class="marker"
+                [attr.aria-current]="step() === i ? 'step' : null"
+                [title]="slide.title"
+                [attr.aria-label]="'Paso ' + (i + 1) + ': ' + slide.title"
+                (click)="goTo(i)"
+              ></button>
+            }
+          </div>
+          @if (step() === steps.length - 1) {
+            <button type="button" class="btn primary" (click)="stage.close()">
+              Finalizar <iac-icon name="check" />
+            </button>
+          } @else {
+            <button type="button" class="btn primary" (click)="goTo(step()! + 1)">
+              Siguiente <iac-icon name="arrow" />
+            </button>
+          }
+        </div>
+        <div aria-live="polite" class="instruction">
+          <h2>
+            <span>{{ step()! + 1 }} / {{ steps.length }}</span> {{ item.title }}
+          </h2>
+          <p>{{ item.text }}</p>
+        </div>
+      }
+      <ng-container *ngTemplateOutlet="alerts" />
+      <ng-container *ngTemplateOutlet="content" />
+    </div>
+  }
+</dialog>

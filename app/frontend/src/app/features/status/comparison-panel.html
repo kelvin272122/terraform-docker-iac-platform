@@ -1,0 +1,137 @@
+<section class="surface pad stacked reveal">
+  <div class="spread">
+    <h2 class="row">
+      <iac-icon name="compare" />{{
+        persistence() ? 'Prueba de persistencia' : 'Comparar despliegues'
+      }}
+    </h2>
+    @if (info(); as current) {
+      <span class="tag env">{{ current.environment }} {{ stale() ? '· anterior' : '' }}</span>
+    }
+  </div>
+  @if (!persistence()) {
+    <p class="muted">
+      Guarda una referencia antes de recrear la API desde la terminal. Después, pulsa Actualizar y
+      compara el identificador y las versiones.
+    </p>
+    <div class="row">
+      <button
+        class="btn primary"
+        type="button"
+        [disabled]="!info() || stale() || loading()"
+        (click)="session.capture(info()!, checkedAt())"
+      >
+        <iac-icon name="pin" />{{ reference() ? 'Reemplazar referencia' : 'Guardar referencia' }}
+      </button>
+      @if (reference(); as ref) {
+        <button class="btn" type="button" (click)="session.clearReference(ref.environment)">
+          Quitar referencia
+        </button>
+      }
+    </div>
+    @if (reference(); as ref) {
+      <p class="muted">Referencia: {{ ref.capturedAt | localDateTime }} · Solo en esta pestaña.</p>
+      @if (!stale() && !loading()) {
+        <p class="notice" role="status">
+          {{
+            info()?.instanceId !== ref.instanceId
+              ? 'Se detectó una instancia diferente. Contrasta la causa con Terraform.'
+              : 'La API informó el mismo identificador de instancia.'
+          }}
+        </p>
+      }
+      <table>
+        <thead>
+          <tr>
+            <th>Dato</th>
+            <th>Referencia</th>
+            <th>Actual</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row[0]) {
+            <tr>
+              <th scope="row">{{ row[0] }}</th>
+              <td>{{ row[1] }}</td>
+              <td [class.changed]="row[2] && row[1] !== row[2]">
+                {{ row[2] ?? 'Sin verificar' }}
+                @if (row[2] && row[1] !== row[2]) {
+                  <small> · Cambió</small>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+  @if (!info() || stale()) {
+    <p class="notice warning">
+      Se necesita información actual del entorno para comprobar los cambios.
+    </p>
+  }
+  @if (witness(); as id) {
+    <div class="stacked">
+      <div class="row">
+        <b>Registro testigo</b><code>{{ id }}</code>
+      </div>
+      <p
+        class="notice"
+        role="status"
+        [class.success]="verification() === 'found' && !stale() && !loading()"
+      >
+        @if (stale()) {
+          Comprobación no disponible.
+        } @else if (loading()) {
+          Actualizando…
+        } @else {
+          @switch (verification()) {
+            @case ('found') {
+              Registro encontrado nuevamente con el mismo UUID.
+            }
+            @case ('missing') {
+              El UUID no aparece en el listado actual.
+            }
+            @case ('unknown') {
+              No se pudo comprobar el registro.
+            }
+            @default {
+              Consultando el registro…
+            }
+          }
+        }
+      </p>
+    </div>
+  } @else {
+    <p class="notice">
+      @if (data()?.witness && !persistence()) {
+        Testigo marcado: <code>{{ data()?.witness }}</code
+        >. Guarda una referencia para incluirlo.
+      } @else {
+        Marca un testigo en Registros para volver a buscar su UUID después de recrear un contenedor.
+      }
+    </p>
+  }
+  <div class="row">
+    <a class="btn" routerLink="/registros" [fragment]="persistence() ? 'demostracion' : undefined"
+      ><iac-icon name="database" />Ir a Registros</a
+    >
+    @if (persistence() && info() && witness()) {
+      <button
+        class="btn primary"
+        type="button"
+        [disabled]="stale() || loading() || verification() !== 'found'"
+        (click)="session.capture(info()!, checkedAt())"
+      >
+        <iac-icon name="pin" />
+        {{ reference() ? 'Reemplazar referencia' : 'Guardar referencia' }}
+      </button>
+      @if (reference(); as ref) {
+        <span role="status">Referencia: {{ ref.capturedAt | localDateTime }}</span>
+      }
+    }
+    @if (session.temporary()) {
+      <span class="muted">El navegador solo permite guardar en memoria.</span>
+    }
+  </div>
+</section>

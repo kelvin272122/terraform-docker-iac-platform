@@ -7,7 +7,8 @@ image_fingerprint() (
   case "$1" in
     web)
       inputs+=(app/frontend/{Dockerfile,package.json,package-lock.json,angular.json,tsconfig.json,tsconfig.app.json,src,public,scripts}
-               app/nginx/{default.conf,api-proxy.conf}) ;;
+               app/nginx/{default.conf,api-proxy.conf} infra/main.tf
+               infra/modules/{network,app,database}/main.tf infra/environments/{dev,prod}.tfvars) ;;
     api|api-migrate)
       inputs+=(app/backend/{Dockerfile,package.json,package-lock.json})
       if [[ "$1" == api ]]; then
@@ -17,7 +18,8 @@ image_fingerprint() (
       fi ;;
     *) exit 1 ;;
   esac
-  find "${inputs[@]}" -type f ! -path 'app/frontend/src/app/core/frontend-version.generated.ts' -print0 |
+  find "${inputs[@]}" -type f ! -path 'app/frontend/src/app/core/frontend-version.generated.ts' \
+    ! -path 'app/frontend/src/app/core/catalog.generated.ts' -print0 |
     sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1
 )
 

@@ -31,6 +31,7 @@ yarn-error.log
 
 # Generated build metadata
 /src/app/core/frontend-version.generated.ts
+/src/app/core/catalog.generated.ts
 
 # Miscellaneous
 /.angular/cache

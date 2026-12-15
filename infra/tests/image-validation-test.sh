@@ -8,6 +8,16 @@ did 'com.iac-panel.source-sha256='
 run 0 build-images 1.2.3
 never 'docker build|docker pull'
 
+mkdir -p "$SANDBOX/app/frontend/src/app/core"
+printf 'generado\n' > "$SANDBOX/app/frontend/src/app/core/catalog.generated.ts"
+run 0 build-images 1.2.3
+never 'docker build|docker pull'
+printf 'modificado\n' >> "$SANDBOX/infra/modules/network/main.tf"
+run 1 build-images 1.2.3
+shows 'iac-panel-web:1.2.3 tiene otra procedencia'
+never 'docker build|docker pull'
+cp "$ROOT/infra/modules/network/main.tf" "$SANDBOX/infra/modules/network/main.tf"
+
 printf 'modificada\n' > "$SANDBOX/app/database/migrations/001.sql"
 run 1 build-images 1.2.3
 shows 'iac-panel-api-migrate:1.2.3 tiene otra procedencia'

@@ -1,0 +1,126 @@
+<section class="surface map reveal" aria-label="Arquitectura de infraestructura">
+  <div class="panel-heading">
+    <div class="row">
+      <h2>Mapa de infraestructura</h2>
+      <span class="tag">{{
+        plan() ? 'Plan importado · ' + plan()?.environment : 'Declarado en HCL'
+      }}</span>
+    </div>
+    <div class="actions">
+      <button
+        class="tool"
+        type="button"
+        [attr.aria-pressed]="selected() === 'terraform'"
+        (click)="pick('terraform')"
+      >
+        <iac-icon name="terraform" /> Terraform
+      </button>
+      <iac-icon name="arrow" />
+      <button
+        class="tool"
+        type="button"
+        [attr.aria-pressed]="selected() === 'docker'"
+        (click)="pick('docker')"
+      >
+        <iac-icon name="docker" /> Docker Engine
+      </button>
+      @if (!expanded()) {
+        <button
+          type="button"
+          class="btn compact"
+          aria-label="Ampliar mapa"
+          title="Ampliar mapa"
+          (click)="expand.emit()"
+        >
+          <iac-icon name="expand" />
+        </button>
+      }
+    </div>
+  </div>
+  <p class="cdk-visually-hidden">
+    El navegador accede a NGINX, que sirve Angular. NGINX y la API se comunican por la red frontend.
+    La API y PostgreSQL comparten la red backend interna. PostgreSQL monta el volumen pgdata.
+  </p>
+  <iac-network-diagram
+    [api]="api()"
+    [db]="db()"
+    [port]="port()"
+    [selected]="selected()"
+    [sequence]="sequence()"
+    [loading]="loading()"
+    [plan]="plan()"
+    (select)="pick($event)"
+  />
+  <div class="caption spread">
+    <button
+      class="tool"
+      type="button"
+      (click)="pick('angular')"
+      [attr.aria-pressed]="selected() === 'angular'"
+    >
+      <iac-icon name="code" /> Angular en el navegador
+    </button>
+    <span class="row" [class.status-value--ok]="available() && !loading()">
+      <iac-icon [name]="loading() ? 'refresh' : available() ? 'check' : 'info'" />
+      @if (loading()) {
+        Consultando información y salud…
+      } @else if (available()) {
+        API y PostgreSQL verificados por HTTP
+      } @else if (db() === 'down') {
+        La API respondió; PostgreSQL no está disponible
+      } @else {
+        Conexión a PostgreSQL sin verificar
+      }
+    </span>
+  </div>
+  @if (selected(); as key) {
+    <div #details class="details spread reveal">
+      <div aria-live="polite">
+        <h3>{{ definitions[key].name }}</h3>
+        <p class="muted">{{ definitions[key].description }}</p>
+        @if (resourceFor(key); as id) {
+          <code>{{ catalog.resources[id].address }}</code>
+        }
+      </div>
+      <div class="actions">
+        @if (resourceFor(key)) {
+          <button type="button" class="btn compact" (click)="sheet.showModal()">
+            <iac-icon name="code" />Ver HCL
+          </button>
+        }
+        <button
+          class="btn compact quiet"
+          type="button"
+          aria-label="Quitar selección"
+          (click)="selected.set(null)"
+        >
+          <iac-icon name="close" />
+        </button>
+      </div>
+    </div>
+    <dialog
+      #sheet
+      aria-label="Detalles del recurso"
+      (click)="$event.target === sheet && sheet.close()"
+    >
+      <iac-resource-panel
+        [selected]="key"
+        (select)="selected.set($event)"
+        (close)="sheet.close()"
+      />
+    </dialog>
+  } @else {
+    <div class="inventory spread">
+      <div class="row">
+        @for (item of inventory; track item.label; let i = $index) {
+          <span class="row"
+            ><iac-icon [name]="item.icon" /><b>{{ counts[i] }}</b> {{ item.label }}</span
+          >
+        }
+      </div>
+      <button class="btn compact quiet" type="button" (click)="explore.emit()">
+        Explorar {{ count }} recursos <iac-icon name="arrow" />
+      </button>
+    </div>
+  }
+</section>

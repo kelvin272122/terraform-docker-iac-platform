@@ -18,4 +18,5 @@ docs/Informe
 docs/Defensa
 docs/Diagramas
 app/frontend/src/app/core/frontend-version.generated.ts
+app/frontend/src/app/core/catalog.generated.ts
 **/.vscode

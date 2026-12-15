@@ -1,0 +1,75 @@
+<svg viewBox="0 0 100 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path fill="currentColor" opacity=".12" d="m50 44 49 22-49 23L1 66z" />
+  <path fill="currentColor" d="M6 58 50 39l44 19v7L50 85 6 65z" />
+  <path fill="#091843" opacity=".24" d="m50 78 44-20v7L50 85z" />
+  <path
+    fill="white"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linejoin="round"
+    d="m50 38 44 20-44 20L6 58z"
+  />
+  <path fill="currentColor" opacity=".12" d="m50 42 36 16-36 16-36-16z" />
+  @switch (kind()) {
+    @case ('browser') {
+      <path d="M46 42h8v15l10 4H36l10-4z" fill="#647598" />
+      <rect x="14" y="10" width="72" height="43" rx="6" fill="#35456a" />
+      <rect x="18" y="14" width="64" height="34" rx="3" fill="white" />
+      <path fill="#dae3f7" d="M18 21v-5q0-2 3-2h58q3 0 3 2v5z" />
+      <path
+        stroke="#6855d4"
+        stroke-width="3"
+        stroke-linecap="round"
+        d="M23 17.5h.2m5 0h.2m5 0h.2M41 29l-6 6 6 6m18-12 6 6-6 6M52 27l-4 16"
+      />
+    }
+    @case ('web') {
+      <path d="m50 3 28 16v32L50 67 22 51V19z" fill="#008956" />
+      <path d="m50 3 28 16-28 16-28-16z" fill="#16b983" />
+      <path d="m50 35 28-16v32L50 67z" fill="#05764f" />
+      <path
+        stroke="white"
+        stroke-width="6"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+        d="M39 47V23l22 24V23"
+      />
+    }
+    @case ('api') {
+      <path fill="#7045dc" d="M19 19 50 4l31 15v34L50 68 19 53z" />
+      <path fill="#a68aff" d="M19 19 50 4l31 15-31 15z" />
+      <path fill="#4c2aa7" d="M50 34 81 19v34L50 68z" />
+      <path d="m19 35 31 15 31-15" stroke="white" stroke-width="3" />
+      <path d="m28 31 8 4m-8 12 8 4" stroke="#ebe7ff" stroke-width="3" stroke-linecap="round" />
+      <path
+        stroke="#fff"
+        stroke-width="3"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        d="m44 15-6 3 6 3m12-6 6 3-6 3m-4-8-4 10"
+      />
+      <circle cx="73" cy="46" r="2.2" fill="#63e7ce" />
+      <circle cx="73" cy="30" r="2.2" fill="#63e7ce" />
+    }
+    @case ('postgres') {
+      <path fill="#2871cc" d="M21 17h58v37c0 18-58 18-58 0z" />
+      <path fill="#164e9f" d="M59 17h20v37q0 10-20 13z" />
+      <path fill="#62aaff" d="M29 17h7v48l-7-2z" />
+      <path stroke="#f0f6ff" stroke-width="3" d="M21 29c0 18 58 18 58 0M21 42c0 18 58 18 58 0" />
+      <ellipse cx="50" cy="17" rx="29" ry="12" fill="#75b3ff" stroke="#276ac2" stroke-width="2" />
+      <ellipse cx="50" cy="17" rx="19" ry="7" fill="#397dd5" />
+      <path d="M66 60h.2m5-2h.2" stroke="#fff" stroke-width="3" stroke-linecap="round" />
+    }
+    @case ('data') {
+      @for (offset of [23, 10, -3]; track offset) {
+        <g [attr.transform]="'translate(0,' + offset + ')'">
+          <path d="m50 12 33 15v8L50 50 17 35v-8z" fill="#c67a11" />
+          <path d="m50 42 33-15v8L50 50z" fill="#a55d14" />
+          <path d="m50 12 33 15-33 15-33-15z" fill="#ffca65" />
+          <path d="m25 34 7 3" stroke="#fff4d0" stroke-width="2" stroke-linecap="round" />
+        </g>
+      }
+      <path d="m34 24 16-7 16 7-16 7z" fill="#e49822" />
+    }
+  }
+</svg>

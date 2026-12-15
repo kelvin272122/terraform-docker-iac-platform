@@ -251,11 +251,10 @@ npm test
   TypeScript, Vitest y Supertest quedan fuera.
 - Migración: target separado con `node-pg-migrate` y
   `app/database/migrations`.
-- Construcción desde la raíz del repositorio:
+- Construcción de las imágenes con las etiquetas y huellas requeridas desde la raíz:
 
 ```bash
-docker build --platform linux/amd64 -f app/backend/Dockerfile --target runtime -t iac-panel-api:0.1.0 .
-docker build --platform linux/amd64 -f app/backend/Dockerfile --target migration -t iac-panel-api-migrate:0.1.0 .
+bash infra/scripts/build-images.sh 0.2.0
 ```
 
 - Evidencias: `docs/Evidencias/IMP-010/`.

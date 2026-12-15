@@ -61,15 +61,40 @@ Organización:
 - features/status/: estado del despliegue.
 - features/records/: gestión de registros.
 
-Decisiones visuales de la primera interfaz:
-- Paleta clara aprobada: fondo #f6f7f9, superficie #ffffff, texto #1f2933,
-  texto secundario #52606d, principal #1e3a5f, borde #d9dee5 y foco #2f5d8a.
+Panel interactivo (IMP-015):
+- Paleta clara: fondo #f5f7fc, superficie #ffffff, texto #172b4d,
+  azul #1e3a5f y violeta #5c3bc7 para Terraform y las acciones principales.
 - Tipografía del sistema, sin fuentes ni iconos externos.
 - Logo SVG local sencillo, sin representar una comprobación real de salud.
 - Navegación lateral «Estado» y «Registros»; en escritorio desde 960 px y en
   móvil con panel temporal cerrado inicialmente.
-- Estados sin integración: textos neutrales de «Pendiente de integración» o
-  «Sin comprobaciones realizadas», sin métricas ni indicadores ficticios.
+- Las vistas de arquitectura, recursos, plan y comparación viven en `/estado`.
+  El recorrido de 12 pasos reutiliza los componentes del panel. Las conexiones
+  indican el camino lógico de las consultas, no tiempos por salto. La duración
+  HTTP abarca ambas respuestas en paralelo. SVG y CSS locales respetan
+  `prefers-reduced-motion`; el mapa dispone de alternativa textual y controles
+  de teclado. La actualización es manual tras la carga inicial.
+- **Declarado**: `scripts/generate-catalog.mjs` en `app/frontend/` lee los
+  `main.tf` de la raíz de infraestructura y los tres módulos, y los puertos
+  de `dev.tfvars` y `prod.tfvars`. Emite solo direcciones conocidas, referencias
+  de este proyecto y líneas públicas permitidas con sus números originales.
+  Es una selección de HCL al compilar, no un lector de estado ni un grafo
+  completo del proveedor. Las tres imágenes son fuentes de datos y no se
+  cuentan entre los nueve recursos administrados.
+- **Observado**: las respuestas de la API acreditan únicamente la consulta
+  correspondiente. La referencia captura versiones, entorno, instancia,
+  fecha y, si existe, el UUID del testigo. `sessionStorage` los separa por
+  entorno y origen; si se bloquea, se conservan en memoria. La comprobación
+  del UUID usa un nuevo `GET /api/records`. Un fallo de lectura no significa
+  ausencia. Una instancia distinta no acredita por sí sola una recreación de
+  PostgreSQL ni una acción de Terraform.
+- **Planificado**: `plan.sh --panel` usa los eventos de `terraform plan -json`
+  y `jq` para producir un resumen `iac-plan/1`. Solo incluye entorno, versión,
+  fecha, puertos, indicador de cambios, acciones, diferencias de refresco y
+  totales. Se separa `resource_drift` de `planned_change`: puede haber
+  diferencias sin acciones. Angular comprueba la estructura, entorno, recursos,
+  acciones y totales en memoria. El pegado manual no acredita el origen ni
+  la vigencia del resumen. La aplicación no accede al socket ni ejecuta la CLI.
 
 Integración con la API real:
 - El cliente usa rutas relativas `/api`; no hay URLs absolutas de localhost ni

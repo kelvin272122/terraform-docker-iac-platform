@@ -40,6 +40,21 @@ case "$1" in
       *) exit 83 ;;
     esac ;;
   plan)
+    if [[ " $* " == *" -json "* ]]; then
+      printf '%s\n' '{"type":"outputs","outputs":{"private":"TEST_PRIVATE_VALUE"}}'
+      printf '%s\n' '{"type":"resource_drift","change":{"resource":{"addr":"module.app.docker_container.api"},"action":"update"}}'
+      if [[ "${PLAN_UNSUPPORTED:-0}" == 1 ]]; then
+        printf '%s\n' '{"type":"planned_change","change":{"resource":{"addr":"TEST_PRIVATE_VALUE"},"action":"create"}}'
+      fi
+      if [[ "${PLAN_RESULT:-0}" == 2 ]]; then
+        printf '%s\n' '{"type":"planned_change","change":{"resource":{"addr":"module.app.docker_container.web"},"action":"replace","detail":"TEST_PRIVATE_VALUE"}}' \
+          '{"type":"change_summary","changes":{"operation":"plan","add":1,"change":0,"remove":1}}'
+      else
+        printf '%s\n' '{"type":"change_summary","changes":{"operation":"plan","add":0,"change":0,"remove":0}}'
+      fi
+      if [[ "${PLAN_RESULT:-0}" == 1 ]]; then printf 'TEST_PRIVATE_VALUE\n' >&2; fi
+      exit "${PLAN_RESULT:-0}"
+    fi
     for arg in "$@"; do
       if [[ "$arg" == -out=* ]]; then
         printf 'plan\n' > "${arg#-out=}"
