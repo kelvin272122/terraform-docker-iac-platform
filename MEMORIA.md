@@ -75,6 +75,9 @@
   `postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994`.
 
 ## Trabajo activo
+- IMP-016: COMPLETADA. Informe académico en Word, PDF y Markdown en
+  `docs/Informe/`, cuatro SVG en `docs/Diagramas/` y guion en `docs/Defensa/`.
+  PDF de 16 páginas y guion de dos páginas revisados en tamaño carta.
 - IMP-015: COMPLETADA. Dev actualizado de 0.1.0 a 0.2.0 por etapas en Linux.
   Terraform reemplazó web y API. Migraciones y smoke correctos, plan posterior
   sin acciones. Chromium verificó los 12 pasos y el mismo UUID tras el cambio
@@ -154,10 +157,12 @@
   sin la autorización correspondiente.
 
 ## Siguiente paso
+- Completar la portada con los datos del grupo y la institución, imprimir
+  el informe y ensayar con `docs/Defensa/guion-demo.pdf` y `dev` 0.2.0.
 - Validar el flujo completo de `start.sh` y repetir PI-18 con el equipo
   desconectado. Reservar las pruebas de destrucción para un dev descartable
   con autorización específica.
 
 ## Última actualización
-- Fecha: 2026-12-14.
-- Implementación relacionada: IMP-015 (panel interactivo 0.2.0).
+- Fecha: 2026-12-15.
+- Implementación relacionada: IMP-016 (informe y defensa).

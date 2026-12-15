@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="505" viewBox="0 0 1000 505" role="img" aria-labelledby="title desc">
+  <title id="title">Composición del módulo raíz de Terraform</title>
+  <desc id="desc">El módulo raíz verifica el entorno e invoca tres módulos. Network gestiona dos redes, database cuatro recursos, y app dos contenedores. Con el control del entorno suman nueve recursos administrados.</desc>
+  <rect width="1000" height="505" rx="16" fill="#f3f6fb"/>
+  <g font-family="Carlito, Arial, sans-serif" text-anchor="middle">
+    <rect x="175" y="20" width="650" height="108" rx="12" fill="#1a3457"/>
+    <g fill="#fff">
+      <text x="500" y="62" font-size="31" font-weight="bold">Módulo raíz · infra/main.tf</text>
+      <text x="500" y="100" font-size="25">1 control: el entorno debe coincidir con el workspace</text>
+    </g>
+    <path d="M500 128v56M171 184v-28h658v28" fill="none" stroke="#445e7c" stroke-width="3.5" stroke-linejoin="round"/>
+    <g fill="#445e7c">
+      <path d="M162 178h18l-9 14zM491 178h18l-9 14zM820 178h18l-9 14z"/>
+    </g>
+    <g stroke-width="2" fill="#fff">
+      <rect x="22" y="194" width="298" height="230" rx="12" stroke="#698fb9"/>
+      <rect x="351" y="194" width="298" height="230" rx="12" stroke="#9989ca"/>
+      <rect x="680" y="194" width="298" height="230" rx="12" stroke="#4c978c"/>
+    </g>
+    <g stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <g stroke="#265f9e" fill="#e1efff">
+        <path d="M171 233v18m-28 12v-12h56v12" fill="none"/>
+        <rect x="157" y="212" width="28" height="21" rx="4"/>
+        <rect x="128" y="262" width="29" height="19" rx="4"/>
+        <rect x="185" y="262" width="29" height="19" rx="4"/>
+      </g>
+      <g stroke="#5737ab" fill="#f0ebfe">
+        <path d="M468 226v40c0 17 64 17 64 0v-40"/>
+        <ellipse cx="500" cy="226" rx="32" ry="12"/>
+        <path d="M468 246c0 17 64 17 64 0" fill="none"/>
+      </g>
+      <g stroke="#0c6d63" fill="#e4f5f0">
+        <rect x="790" y="216" width="78" height="60" rx="5"/>
+        <path d="M790 232h78m-67-8h1m8 0h1m4 20-9 9 9 9m28-18 9 9-9 9m-11-20-6 22" fill="none"/>
+      </g>
+    </g>
+    <g font-size="30" font-weight="bold">
+      <text x="171" y="319" fill="#1b568f">network · 2</text>
+      <text x="500" y="319" fill="#5336a4">database · 4</text>
+      <text x="829" y="319" fill="#0b675b">app · 2</text>
+    </g>
+    <g font-size="25" fill="#193657">
+      <text x="171" y="360">Red frontend</text>
+      <text x="171" y="393">Red backend interna</text>
+      <text x="500" y="360">PostgreSQL y volumen</text>
+      <text x="500" y="393">Dos contraseñas</text>
+      <text x="829" y="360">Web con NGINX</text>
+      <text x="829" y="393">API con Express</text>
+    </g>
+    <text x="500" y="474" font-size="25" font-weight="bold" fill="#163455">9 recursos administrados por entorno  ·  3 imágenes consultadas por separado</text>
+  </g>
+</svg>

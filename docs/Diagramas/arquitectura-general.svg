@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="314" viewBox="0 0 1000 314" role="img" aria-labelledby="title desc">
+  <title id="title">Recorrido de una solicitud para crear un registro</title>
+  <desc id="desc">El navegador ejecuta Angular. NGINX recibe la solicitud y la reenvía a Express, que valida y escribe en PostgreSQL. La API responde a través de NGINX con el registro creado y su UUID.</desc>
+  <rect width="1000" height="314" rx="16" fill="#f3f6fb"/>
+  <g fill="#fff" stroke="#a8bad1" stroke-width="2">
+    <rect x="21" y="54" width="202" height="170" rx="13"/>
+    <rect x="273" y="54" width="202" height="170" rx="13"/>
+    <rect x="525" y="54" width="202" height="170" rx="13"/>
+    <rect x="777" y="54" width="202" height="170" rx="13"/>
+  </g>
+  <g font-family="Carlito, Arial, sans-serif" text-anchor="middle">
+    <g fill="#354f70" font-size="21" font-weight="bold" letter-spacing="1">
+      <text x="122" y="36">PRESENTACIÓN</text>
+      <text x="374" y="36">ACCESO WEB</text>
+      <text x="626" y="36">LÓGICA</text>
+      <text x="878" y="36">DATOS</text>
+    </g>
+    <g stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <g stroke="#563bb6">
+        <rect x="85" y="77" width="74" height="49" rx="5" fill="#efebff"/>
+        <path d="M85 90h74m-62-7h1m9 0h1m9 43v10m10-10v10m-22 0h34m-29-38-8 8 8 8m24-16 8 8-8 8m-9-18-6 20"/>
+      </g>
+      <g stroke="#086759">
+        <path fill="#e0f5f0" d="M374 70l30 17v34l-30 17-30-17V87z"/>
+        <path stroke-width="7" d="M361 118V90l26 28V90"/>
+      </g>
+      <g stroke="#563bb6">
+        <rect x="592" y="75" width="68" height="25" rx="5" fill="#efebff"/>
+        <rect x="592" y="109" width="68" height="25" rx="5" fill="#efebff"/>
+        <path d="M603 87h4m-4 34h4m22-34h19m-19 34h19"/>
+      </g>
+      <g stroke="#205a96">
+        <path d="M848 85v38c0 16 60 16 60 0V85" fill="#e5f1ff"/>
+        <ellipse cx="878" cy="85" rx="30" ry="11" fill="#fff"/>
+        <path d="M848 104c0 16 60 16 60 0"/>
+      </g>
+    </g>
+    <g font-size="29" font-weight="bold" fill="#162f50">
+      <text x="122" y="170">Angular</text>
+      <text x="374" y="170">NGINX</text>
+      <text x="626" y="170">API Express</text>
+      <text x="878" y="170">PostgreSQL</text>
+    </g>
+    <g fill="#344e69" font-size="23">
+      <text x="122" y="202">Envía el formulario</text>
+      <text x="374" y="202">Reenvía /api</text>
+      <text x="626" y="202">Valida los datos</text>
+      <text x="878" y="202">Guarda la fila</text>
+    </g>
+    <g fill="#223f61">
+      <path d="M225 136h27v-7l16 10-16 10v-7h-27zM477 136h27v-7l16 10-16 10v-7h-27zM729 136h27v-7l16 10-16 10v-7h-27z"/>
+    </g>
+    <path d="M626 224v40H122v-27" fill="none" stroke="#156958" stroke-width="3" stroke-dasharray="9 6"/>
+    <path d="M122 227l-9 16h18z" fill="#156958"/>
+    <rect x="193" y="244" width="362" height="40" rx="7" fill="#e2f2ed"/>
+    <text x="374" y="272" fill="#105e53" font-size="23" font-weight="bold">HTTP 201 · Registro con UUID</text>
+    <text x="812" y="272" fill="#344e69" font-size="22">Respuesta vía NGINX</text>
+  </g>
+</svg>

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="479" viewBox="0 0 1000 479" role="img" aria-labelledby="title desc">
+  <title id="title">Desde la declaración hasta el plan de verificación</title>
+  <desc id="desc">Preparar imágenes y archivos HCL, inicializar si hace falta y validar, calcular el plan, revisarlo, aplicar tras aprobación y comprobar salud y datos. Ante un cambio se vuelve a planificar.</desc>
+  <rect width="1000" height="479" rx="16" fill="#f3f6fb"/>
+  <g fill="white" stroke="#92a7c3" stroke-width="2">
+    <rect x="22" y="24" width="282" height="154" rx="12"/>
+    <rect x="359" y="24" width="282" height="154" rx="12"/>
+    <rect x="696" y="24" width="282" height="154" rx="12"/>
+    <rect x="696" y="245" width="282" height="154" rx="12" fill="#fff6e7" stroke="#ae7d37"/>
+    <rect x="359" y="245" width="282" height="154" rx="12" fill="#f0ecff" stroke="#8466c7"/>
+    <rect x="22" y="245" width="282" height="154" rx="12" fill="#e4f5ef" stroke="#388376"/>
+  </g>
+  <path d="M304 98h33v-7l17 10-17 10v-7h-33zM641 98h33v-7l17 10-17 10v-7h-33zM834 178h6v46h7l-10 17-10-17h7zM696 319h-33v-7l-17 10 17 10v-7h33zM359 319h-33v-7l-17 10 17 10v-7h33z" fill="#203d60"/>
+  <path d="M163 245v-33h576v-24" fill="none" stroke="#11695b" stroke-width="3" stroke-dasharray="9 6"/>
+  <path d="M739 179l-9 16h18z" fill="#11695b"/>
+  <rect x="252" y="190" width="399" height="43" rx="6" fill="#f3f6fb"/>
+  <g font-family="Carlito, Arial, sans-serif" text-anchor="middle">
+    <g font-size="28" font-weight="bold" fill="#173556">
+      <text x="163" y="71">01 · Preparar</text>
+      <text x="500" y="71">02 · Validar</text>
+      <text x="837" y="71">03 · Planificar</text>
+      <text x="837" y="292" fill="#7d4b12">04 · Revisar</text>
+      <text x="500" y="292" fill="#5130aa">05 · Aplicar</text>
+      <text x="163" y="292" fill="#066558">06 · Verificar</text>
+    </g>
+    <g fill="#274664" font-size="24">
+      <text x="163" y="112">HCL, variables</text>
+      <text x="163" y="144">e imágenes locales</text>
+      <text x="500" y="112">init si hace falta</text>
+      <text x="500" y="144">validate y entorno</text>
+      <text x="837" y="112">terraform plan</text>
+      <text x="837" y="144">¿Qué cambiaría?</text>
+      <text x="837" y="333">Confirmar el alcance</text>
+      <text x="837" y="365">antes de autorizar</text>
+      <text x="500" y="333">terraform apply</text>
+      <text x="500" y="365">y migraciones</text>
+      <text x="163" y="333">Salud, permisos</text>
+      <text x="163" y="365">y registro testigo</text>
+    </g>
+    <text x="451" y="220" fill="#0b6556" font-size="23" font-weight="bold">Repetir el plan con las mismas entradas</text>
+    <text x="500" y="450" font-size="23" fill="#294566">Si el plan ya no propone acciones, la infraestructura coincide con la configuración.</text>
+  </g>
+</svg>

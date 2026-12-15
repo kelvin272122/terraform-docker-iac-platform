@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="357" viewBox="0 0 1000 357" role="img" aria-labelledby="title desc">
+  <title id="title">Topología de las redes Docker en dev</title>
+  <desc id="desc">Solo NGINX publica el puerto 8080 en la interfaz local. NGINX y la API comparten la red frontend. API y PostgreSQL comparten la red interna backend. Solo PostgreSQL monta el volumen.</desc>
+  <rect width="1000" height="357" rx="16" fill="#f5f7fb"/>
+  <rect x="25" y="85" width="605" height="202" rx="15" fill="#e7f1ff" stroke="#406a9e" stroke-width="2.5"/>
+  <rect x="370" y="85" width="605" height="202" rx="15" fill="#f0ebff"/>
+  <rect x="370" y="85" width="260" height="202" rx="15" fill="#e4e4f8"/>
+  <path d="M615 85q15 0 15 15v172q0 15-15 15" fill="none" stroke="#406a9e" stroke-width="2.5"/>
+  <rect x="370" y="85" width="605" height="202" rx="15" fill="none" stroke="#6242b6" stroke-width="3" stroke-dasharray="11 7"/>
+  <g font-family="Carlito, Arial, sans-serif" text-anchor="middle">
+    <g font-weight="bold" font-size="24">
+      <text x="181" y="35" fill="#163758">127.0.0.1:8080</text>
+      <text x="181" y="269" fill="#1e538c">Red frontend</text>
+      <text x="500" y="269" fill="#392683">Ambas redes</text>
+      <text x="819" y="269" fill="#4d3196">Red backend · interna</text>
+    </g>
+    <text x="959" y="36" text-anchor="end" fill="#405772" font-size="22">Docker Engine  /  entorno dev</text>
+    <g fill="#fff" stroke="#a2aec8" stroke-width="2">
+      <rect x="72" y="126" width="218" height="101" rx="10"/>
+      <rect x="391" y="126" width="218" height="101" rx="10"/>
+      <rect x="710" y="126" width="218" height="101" rx="10"/>
+    </g>
+    <g font-weight="bold" font-size="28" fill="#152f50">
+      <text x="181" y="167">NGINX</text>
+      <text x="500" y="167">API Express</text>
+      <text x="819" y="167">PostgreSQL</text>
+    </g>
+    <g fill="#354d69" font-size="23">
+      <text x="181" y="201">8080 · publicado</text>
+      <text x="500" y="201">3000 · interno</text>
+      <text x="819" y="201">5432 · interno</text>
+      <text x="340" y="161" font-weight="bold">HTTP</text>
+      <text x="659" y="161" font-weight="bold">SQL</text>
+    </g>
+    <path d="M178 47h6v60h8l-11 17-11-17h8zM295 177h74v-8l17 11-17 11v-8h-74zM614 177h74v-8l17 11-17 11v-8h-74z" fill="#203e60"/>
+    <path d="M942 177h12v147h-71" fill="none" stroke="#79532d" stroke-width="3"/>
+    <rect x="609" y="303" width="280" height="41" rx="8" fill="#faefd9" stroke="#a27a43" stroke-width="2"/>
+    <text x="749" y="331" font-size="23" font-weight="bold" fill="#6e4917">Volumen · pgdata</text>
+    <text x="41" y="332" fill="#354d69" font-size="22" text-anchor="start">El volumen se monta en el contenedor de PostgreSQL.</text>
+    <path d="M929 177h13" stroke="#79532d" stroke-width="3"/>
+  </g>
+</svg>
