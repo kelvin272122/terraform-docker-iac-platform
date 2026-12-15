@@ -27,6 +27,7 @@
 | IMP-013 | Destrucción de un entorno con un comando | Infra | IMPLEMENTADA_PENDIENTE_VALIDACION | 2026-12-14 |
 | IMP-014 | Consultas y controles de infraestructura | Infra | IMPLEMENTADA_PENDIENTE_VALIDACION | 2026-12-14 |
 | IMP-015 | Panel interactivo de infraestructura local | Frontend / Infra | COMPLETADA | 2026-12-14 |
+| IMP-016 | Informe académico y guion de defensa | Documentación | COMPLETADA | 2026-12-15 |
 
 ## Registro
 
@@ -1250,6 +1251,31 @@
 - README raíz y de ambos paquetes revisados y actualizados; arquitectura,
   despliegue, [pruebas](docs/pruebas.md), [capturas](docs/Evidencias/IMP-015/)
   y memoria actualizados.
+
+### IMP-016 — Informe académico y guion de defensa
+
+- Inicio: 2026-12-14. Última actualización: 2026-12-15.
+- Área: documentación. Estado: COMPLETADA.
+- [Informe](docs/Informe/informe-proyecto.md) en Markdown, Word editable y
+  PDF de 16 páginas. Cuatro [diagramas SVG](docs/Diagramas/), cinco capturas
+  de IMP-015 y conclusiones grupales sobre el panel y la formación personal
+  y profesional. Se distinguen las pruebas de noviembre de la actualización
+  0.2.0. [Guion](docs/Defensa/guion-demo.md) de los 12 pasos con PDF de dos
+  páginas, tiempos sugeridos y alternativas ante fallos.
+- Linux, LibreOffice Writer 26.2.7.3: DOCX abierto y exportado a PDF. Actualizar
+  el índice en memoria con UNO mantuvo las 14 entradas y las 16 páginas.
+  Verificados los componentes del DOCX, SVG, rutas, enlaces y fragmento HCL.
+  Revisión visual de los dos PDF (16 y 2 páginas); Poppler confirmó papel
+  carta y fuentes incrustadas. Ghostscript procesó ambos sin errores.
+- Comprobación de los comandos de consulta en Linux, `dev` 0.2.0:
+  `status.sh dev` operativo, `/estado` HTTP 200. `plan.sh dev --panel`
+  sin acciones (`0`), con `--port 8090` solo reemplazo propuesto de web
+  (`2`); repetición sin puerto, cero acciones (`0`). La comparación tras
+  el despliegue y el testigo proceden de IMP-015.
+- README actualizado con enlaces al material y memoria actualizada.
+- Pendiente de definir: datos institucionales, docente, sección, integrantes
+  y ciudad. Se dejaron renglones en la portada. Completar antes de entregar,
+  volver a exportar si se edita el Word y ensayar la defensa.
 
 <!--
 Plantilla para cada implementación:

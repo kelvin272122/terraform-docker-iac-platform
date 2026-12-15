@@ -397,7 +397,7 @@ El detalle de módulos, variables y operación está en
 - `app/backend/`: API Express.
 - `app/database/`: migraciones SQL y script administrativo de privilegios.
 - `app/nginx/`: configuración de NGINX y proxy de API.
-- `docs/`: requerimientos, arquitectura, despliegue y pruebas.
+- `docs/`: documentación técnica, evidencias, informe y material de defensa.
 - `infra/`: Terraform (módulos, entornos) y scripts de despliegue.
 
 ## Documentación
@@ -406,3 +406,8 @@ El detalle de módulos, variables y operación está en
 - [Arquitectura](docs/arquitectura.md)
 - [Despliegue](docs/despliegue.md)
 - [Pruebas](docs/pruebas.md)
+- Informe académico: [PDF para imprimir](docs/Informe/Informe-Proyecto-Final.pdf) ·
+  [Word editable](docs/Informe/Informe-Proyecto-Final.docx) ·
+  [Texto](docs/Informe/informe-proyecto.md) · [Diagramas](docs/Diagramas/)
+- Guion de defensa: [PDF de dos páginas](docs/Defensa/guion-demo.pdf) ·
+  [Recorrido y comandos](docs/Defensa/guion-demo.md)
